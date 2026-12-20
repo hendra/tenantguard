@@ -1,0 +1,18 @@
+---
+title: TenantGuard
+description: Multitenancy isolation verification and security auditing for Ruby on Rails.
+---
+
+TenantGuard helps Rails teams verify tenant isolation before cross-tenant data leaks reach production.
+
+## What it does
+
+- Static analysis for risky query patterns (Prism-based, no app code execution).
+- Opt-in runtime query verification using ActiveRecord notifications.
+- Read-only PostgreSQL schema/RLS auditing.
+- RSpec/Minitest helpers for isolation tests.
+- Reports in terminal, JSON, HTML, and SARIF.
+
+## Status
+
+TenantGuard is experimental (`0.1.0.rc1`). Findings can be potential or verified depending on the check. Static findings must be reviewed by humans.

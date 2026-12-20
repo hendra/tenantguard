@@ -121,6 +121,7 @@ module TenantGuard
 
       runner = Runner.new(config: TenantGuard.configuration)
       result = runner.scan(path: path, exclude: @options[:exclude], baseline: @options[:baseline] || TenantGuard.configuration.baseline_path)
+      result = filter_by_severity(result)
       emit(result)
 
       if verify
@@ -159,8 +160,21 @@ module TenantGuard
         )
       end
       result = Result.new(findings: findings, scanned_files: Array(data["scanned_files"]), errors: Array(data["errors"]))
+      result = filter_by_severity(result)
       emit(result)
       result.blocking?(fail_on: TenantGuard.configuration.fail_on) ? EXIT_FINDINGS : EXIT_OK
+    end
+
+    def filter_by_severity(result)
+      min = @options[:severity]
+      return result unless min
+
+      allowed = TenantGuard::Finding::SEVERITIES
+      idx = allowed.index(min.to_s)
+      raise ConfigurationError, "Unknown severity: #{min}" unless idx
+
+      filtered = result.findings.select { |f| f.severity_rank <= idx }
+      Result.new(findings: filtered, scanned_files: result.scanned_files, errors: result.errors, metadata: result.metadata)
     end
 
     def cmd_doctor

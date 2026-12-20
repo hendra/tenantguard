@@ -20,3 +20,11 @@ vendor/bundle/
 /examples/rails-saas/storage/
 
 Gemfile.lock
+
+/examples/rails-saas/vendor/bundle/
+/examples/rails-saas/db/*.sqlite3
+/examples/rails-saas/.bundle/
+/node_modules/
+/apps/docs/node_modules/
+/apps/docs/dist/
+/apps/docs/.astro/

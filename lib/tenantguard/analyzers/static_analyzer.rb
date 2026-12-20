@@ -101,24 +101,25 @@ module TenantGuard
 
         def check_find(node)
           return unless %w[find find_by find_by!].include?(node.name.to_s)
-          return unless protected_receiver?(node)
+          return unless protected_receiver?(node) || protected_receiver_chain?(node)
+          return if scoped_by_tenant_arg?(node)
 
           # Flag Model.find(params[:id]) and also plain Model.find(id) as potential unscoped.
           add(node, "TG001",
               evidence: node_source(node),
-              message: "Protected model `#{receiver_name(node)}` is looked up directly. Ensure the lookup is scoped to the current tenant.",
+              message: "Protected model `#{receiver_name(node) || 'unknown'}` is looked up directly. Ensure the lookup is scoped to the current tenant.",
               model: receiver_name(node),
               classification: "potential")
         end
 
         def check_query_without_scope(node)
-          return unless %w[where first last take pluck ids exists?].include?(node.name.to_s)
-          return unless protected_receiver?(node)
+          return unless %w[where first last take pluck ids exists? all find_each].include?(node.name.to_s)
+          return unless protected_receiver?(node) || protected_receiver_chain?(node)
           return if scoped_by_tenant_arg?(node)
 
           add(node, "TG002",
               evidence: node_source(node),
-              message: "Query on protected model `#{receiver_name(node)}` does not show an explicit tenant constraint. Verify tenant scoping.",
+              message: "Query on protected model `#{receiver_name(node) || 'unknown'}` does not show an explicit tenant constraint. Verify tenant scoping.",
               model: receiver_name(node),
               classification: "potential")
         end

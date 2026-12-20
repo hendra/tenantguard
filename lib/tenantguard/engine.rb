@@ -17,6 +17,12 @@ module TenantGuard
         require_relative "integrations/rack_middleware"
         app.middleware.use TenantGuard::Integrations::RackMiddleware
       end
+
+      initializer "tenantguard.runtime_subscriber" do
+        next unless TenantGuard.configuration.runtime_mode != :disabled
+
+        TenantGuard.subscribe_runtime!
+      end
     end
   end
 end

@@ -1,20 +1,37 @@
 {
   "version": "0.1.0-rc.1",
   "verdict": "NO-GO",
+  "updated_at": "2026-12-20",
+  "branch": "work/tenantguard-release-readiness",
+  "target_repo": "hendra/tenantguard",
   "milestones": {
-    "M0": "pending",
-    "M1": "pending",
-    "M2": "pending",
-    "M3": "pending",
-    "M4": "pending",
-    "M5": "pending",
-    "M6": "pending",
-    "M7": "pending",
-    "M8": "pending",
-    "M9": "pending",
-    "M10": "pending",
-    "M11": "pending",
-    "M12": "pending",
-    "M13": "pending"
-  }
+    "M0": "complete",
+    "M1": "complete",
+    "M2": "complete",
+    "M3": "complete",
+    "M4": "complete",
+    "M5": "complete",
+    "M6": "complete",
+    "M7": "complete",
+    "M8": "complete",
+    "M9": "complete",
+    "M10": "complete",
+    "M11": "complete",
+    "M12": "in_progress",
+    "M13": "in_progress"
+  },
+  "evidence": {
+    "unit_and_integration_local": "84 examples, 0 failures, 4 pending when PG unavailable; PG specs pass when TENANTGUARD_REQUIRE_PG=1",
+    "demo_e2e_local": "6 examples, 0 failures (examples/rails-saas)",
+    "make_verify_local": "PASS (lint, unit, real PG integration, isolation, demo e2e, security scans, benchmarks, gem build, isolated install + clean Rails app smoke, docs build)",
+    "gem_build": "tenantguard-0.1.0.rc1.gem built",
+    "docs_build": "Astro Starlight build passed (apps/docs)",
+    "github_ci": "not yet run on pushed commit"
+  },
+  "blocking_issues": [
+    "GitHub Actions CI not yet verified for pushed PR commit",
+    "PR not yet created/updated",
+    "Repository security settings/required checks not fully configured/verified",
+    "Final release verdict pending green CI evidence"
+  ]
 }

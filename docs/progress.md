@@ -1,44 +1,45 @@
 # Progress
 
 ## Current status
-- Phase: foundation implemented (M0/M1/M2/M7/M8 partial), verification in progress
+- Phase: M0-M11 implemented and locally verified; M12/M13 in progress (GitHub PR/CI/release prep)
 - Date: 2026-12-20
+- Branch: work/tenantguard-release-readiness
 
 ## Completed in this session
-- Created gem structure (`lib/`, `exe/`, `spec/`, `docs/`, `.github/`, `examples/`, `apps/`, `benchmark/`, `scripts/`).
-- Added gem metadata and build files (`tenantguard.gemspec`, `Gemfile`, `Rakefile`, `Makefile`, `.gitignore`, `LICENSE`).
-- Added core docs: `README.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`.
-- Implemented configuration API (`TenantGuard.configure`, validation, defaults).
-- Implemented thread-local tenant context with nested push/pop and exception-safe cleanup.
-- Implemented Prism AST static analyzer (TG001-TG010) with findings, severity/confidence/classification, evidence, remediation.
-- Implemented result model with dedupe/fingerprint and baseline filtering.
-- Implemented reporters: terminal, JSON (schema v1.0.0), HTML (escaped), SARIF (2.1.0).
-- Implemented CLI: version, rules, doctor, init, audit, verify (static), baseline, report, generate-tests, audit-db.
-- Implemented runtime query tracker skeleton (opt-in, disabled/report/strict modes) and Rack middleware.
-- Implemented PostgreSQL DB auditor skeleton (read-only checks for tenant column/nullability/index/FK/RLS).
-- Added Rails install generator template.
-- Added CI workflow skeleton, Dependabot config, PR/issue templates.
+- Verified existing foundation (19 unit specs passing at start).
+- Expanded static analyzer coverage and fixtures for find/find_by/where, bulk writes, raw SQL, nested associations/joins, exports, jobs, and tenant assignment from params.
+- Added CLI tests for format (text/json/html/sarif), baseline, exclusion, fail-on, severity filter, exit codes, and report command.
+- Fixed analyzer to avoid false positives when tenant scope is present in arguments/receiver chain.
+- Wired runtime query tracker to ActiveRecord `sql.active_record` notifications and added real SQLite/ActiveRecord integration tests.
+- Hardened tenant context cleanup and isolation (thread + fiber) and added tests.
+- Added Rack middleware cleanup tests.
+- Added RSpec/Minitest isolation helpers and tests.
+- Added real PostgreSQL DB auditor integration tests (disposable container) covering missing column/nullability/index/FK, RLS enabled/no-policy/not-forced, and non-superuser cross-tenant RLS isolation proof.
+- Added framework integration adapters/patterns: ActiveJob context propagation, Sidekiq server/client middleware, cache key namespacing, ActsAsTenant/Pundit/CanCanCan/ActiveStorage pattern tests.
+- Built real secure Rails SaaS demo (`examples/rails-saas`) with safe controller patterns and local-only intentionally vulnerable test fixtures (`spec/fixtures/vulnerable/`).
+- Added demo e2e tests (safe isolation + vulnerable fixture detection).
+- Added reproducible benchmark (`benchmark/static_scan_benchmark.rb`).
+- Added Astro Starlight docs site (`apps/docs`) and threat model/security docs.
+- Made `make verify` real (lint, unit, real PG integration, isolation, demo e2e, security scans, benchmarks, gem build, isolated install + clean Rails app smoke, docs build) with failure propagation.
+- Updated CI workflow for Ruby matrix + Postgres + docs + security scans.
 
 ## Verification evidence
-- `BUNDLE_PATH=vendor/bundle bundle install` completed (local run).
-- `BUNDLE_PATH=vendor/bundle bundle exec rspec spec/unit --format documentation` passed: 19 examples, 0 failures.
-- `BUNDLE_PATH=vendor/bundle make lint` passed.
-- `gem build tenantguard.gemspec` succeeded (`tenantguard-0.1.0.rc1.gem`).
-- Manual smoke: `bundle exec exe/tenantguard version` and `bundle exec exe/tenantguard rules` produced expected output.
+- `BUNDLE_PATH=vendor/bundle bundle exec rspec spec/unit spec/integration --format progress` => 84 examples, 0 failures, 4 pending (PG specs pending only when PG unavailable).
+- `TENANTGUARD_PGPORT=32768 BUNDLE_PATH=vendor/bundle bundle exec rspec spec/integration/db_auditor_postgres_spec.rb --format progress` => 4 examples, 0 failures.
+- `bash scripts/verify.sh e2e` => 6 examples, 0 failures.
+- `make verify` => PASS (includes real PG integration, isolation, demo e2e, security scans, benchmark, gem build, isolated gem install + clean Rails app smoke, docs build).
+- `gem build tenantguard.gemspec` => `tenantguard-0.1.0.rc1.gem`.
 
 ## Known gaps / not complete
-- M0-M13 are not fully implemented or fully verified.
-- Static analyzer rules need broader coverage and false-positive/false-negative fixtures.
-- Runtime instrumentation not integrated with Rails/ActiveRecord notifications end-to-end.
-- DB auditor not tested against real PostgreSQL.
-- No Rails demo app, no acceptance tests, no benchmarks, no full security/tooling audit.
-- No GitHub repo/remote/CI run verification.
-- Gem install into clean Rails app not verified.
+- GitHub PR not created/updated yet for `work/tenantguard-release-readiness`.
+- GitHub Actions CI not yet run/verified on pushed commit.
+- Required GitHub security settings / required checks not yet fully configured/verified.
+- Sidekiq/ActsAsTenant/Pundit/CanCanCan/ActiveStorage are covered by adapters/pattern tests, not by full installed-gem matrix runs.
+- Release verdict cannot be GO until CI is green and PR/checks are verified.
 
 ## Next actionable task
-1. Add static analyzer fixture specs (safe/unsafe cases) and improve rule coverage (nested resources, raw SQL cases, bulk ops, exports/jobs).
-2. Add unit tests for CLI JSON/SARIF output, severity filtering (`--fail-on`/`--severity`), and baseline/report commands.
-3. Implement real runtime ActiveRecord notification subscription tests (with SQLite/AR test harness) and context leak detection.
-4. Implement Rails integration test harness (dummy app / request specs) for `with_tenant` + middleware.
-5. Build PostgreSQL DB auditor integration tests using local PostgreSQL container/service.
-6. Continue through M4-M13; update this file and `docs/release-status.json` after each verified milestone.
+1. Commit intended changes on `work/tenantguard-release-readiness`.
+2. Push branch to `origin` and create/update PR to `main`.
+3. Configure available GitHub security settings and required checks.
+4. Watch CI for the latest commit, fix failures, and re-run until green.
+5. Update `docs/release-status.json` and `docs/release-readiness-report.md` with final GO/NO-GO verdict and evidence.
