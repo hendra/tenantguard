@@ -1,16 +1,13 @@
-name: Release Validation
+name: Release
 
 on:
   workflow_dispatch:
     inputs:
       publish_rubygems:
-        description: "Publish to RubyGems (requires maintainer authorization + trusted publishing environment)"
+        description: "Publish verified gem to RubyGems (requires Trusted Publisher configured on RubyGems + protected environment authorization)"
         required: true
-        default: "false"
-        type: choice
-        options:
-          - "false"
-          - "true"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -50,8 +47,7 @@ jobs:
       - name: Isolated gem install + CLI verification
         run: bash scripts/verify.sh install-smoke
       - name: Checksums
-        run: |
-          sha256sum tenantguard-*.gem | tee SHA256SUMS
+        run: sha256sum tenantguard-*.gem | tee SHA256SUMS
       - name: SBOM (CycloneDX JSON)
         run: |
           bundle exec ruby - <<'RUBY' > sbom.cdx.json
@@ -59,16 +55,23 @@ jobs:
           require "time"
           spec = Gem::Specification.load("tenantguard.gemspec")
           puts JSON.pretty_generate({
-            "bomFormat"=>"CycloneDX",
-            "specVersion"=>"1.5",
-            "version"=>1,
-            "metadata"=>{
-              "timestamp"=>Time.now.utc.iso8601,
-              "component"=>{"type"=>"library","name"=>spec.name,"version"=>spec.version.to_s,"licenses"=>[{"license"=>{"id"=>spec.license}}]}
-            },
+            "bomFormat"=>"CycloneDX","specVersion"=>"1.5","version"=>1,
+            "metadata"=>{"timestamp"=>Time.now.utc.iso8601,"component"=>{"type"=>"library","name"=>spec.name,"version"=>spec.version.to_s,"licenses"=>[{"license"=>{"id"=>spec.license}}],"purl"=>"pkg:gem/tenantguard@#{spec.version}"}},
             "components"=>spec.runtime_dependencies.map { |d| {"type"=>"library","name"=>d.name,"version"=>d.requirement.to_s} }
           })
           RUBY
+      - name: Verify name/version availability on RubyGems
+        run: |
+          VERSION=$(ruby -Ilib -e 'require "tenantguard/version"; puts TenantGuard::VERSION')
+          STATUS=$(curl -s -o /tmp/gem.json -w "%{http_code}" "https://rubygems.org/api/v1/gems/tenantguard.json")
+          echo "RubyGems status=$STATUS version=$VERSION"
+          if [ "$STATUS" = "200" ]; then
+            ruby -rjson -e 'v=ARGV[0]; vs=JSON.parse(File.read("/tmp/gem.json"))["version"]; abort("Version #{v} already published") if vs.to_s == v.to_s; puts "Gem exists; version #{v} not yet published"' "$VERSION"
+          elif [ "$STATUS" = "404" ]; then
+            echo "Gem name not yet published (first publish)."
+          else
+            echo "Unexpected RubyGems response: $STATUS"; cat /tmp/gem.json; exit 1
+          fi
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -79,7 +82,7 @@ jobs:
             sbom.cdx.json
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_rubygems == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_rubygems == true
     needs: validate
     runs-on: ubuntu-latest
     environment: rubygems
@@ -88,15 +91,31 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+        with:
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - name: Download artifacts
+      - name: Download verified artifacts
         uses: actions/download-artifact@v4
         with:
           name: tenantguard-release-artifacts
-      - name: Publish (disabled until explicitly authorized)
+          path: dist
+      - name: Verify artifact checksum
         run: |
-          echo "Publishing is intentionally blocked. Configure RubyGems trusted publishing for this repo/environment and replace this step with 'gem push' only after explicit maintainer authorization."
-          exit 1
+          cd dist
+          sha256sum -c SHA256SUMS
+      - name: Verify version is not already published
+        run: |
+          VERSION=$(ruby -Ilib -e 'require "tenantguard/version"; puts TenantGuard::VERSION')
+          STATUS=$(curl -s -o /tmp/gem.json -w "%{http_code}" "https://rubygems.org/api/v1/gems/tenantguard.json")
+          if [ "$STATUS" = "200" ]; then
+            ruby -rjson -e 'v=ARGV[0]; vs=JSON.parse(File.read("/tmp/gem.json"))["version"]; abort("Version #{v} already published") if vs.to_s == v.to_s' "$VERSION"
+          fi
+      - name: Configure RubyGems Trusted Publishing credentials (OIDC)
+        uses: rubygems/configure-rubygems-credentials@v1.0.0
+      - name: Publish verified gem to RubyGems
+        run: |
+          gem push dist/tenantguard-*.gem
