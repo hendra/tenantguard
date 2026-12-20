@@ -45,6 +45,8 @@ jobs:
           find /tmp/tg-unpack -maxdepth 3 -type f | sort | tail -n 200
           test ! -d /tmp/tg-unpack/*/vendor
           test ! -d /tmp/tg-unpack/*/examples/rails-saas/vendor
+      - name: Install Rails for clean-app smoke
+        run: gem install rails -N --version ">= 8.0"
       - name: Isolated gem install + CLI verification
         run: bash scripts/verify.sh install-smoke
       - name: Checksums
