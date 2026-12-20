@@ -18,3 +18,12 @@
 - ActiveJob `perform_later_with_tenant` helper injects `tenant_id` into enqueued job args.
 - `verify` command runs static analysis and attempts read-only DB audit when ActiveRecord is connected.
 - Static scanner skips symlinks and enforces scan-root path boundary.
+
+### Security and release verification follow-up
+- Added real gitleaks (git history) and Trivy (vuln/secret/misconfig) scans to verify script and CI security job.
+- Remediated docs dependency vulnerabilities by upgrading Astro/Starlight/Sharp (Trivy HIGH/CRITICAL findings cleared).
+- Extended CI Ruby matrix to 3.2, 3.3, 3.4 (Ruby 3.2.11 unit suite verified locally via container).
+- Added `--require-db` verification mode; verify reports DB audit status (completed/skipped/failed/unsupported) and fails when required DB audit cannot run.
+- Added JSON report metadata for check status; verified JSON/SARIF structure and stable baseline fingerprints.
+- Extended benchmarks (small/medium/large scan, RSS delta, report generation, runtime overhead, concurrent scan).
+- Added release validation workflow (build/package inspection/isolated install/checksums/SBOM/artifact upload) with publish gated behind explicit maintainer authorization.

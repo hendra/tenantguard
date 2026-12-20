@@ -23,7 +23,8 @@ module TenantGuard
         exclude: [],
         verbose: false,
         no_color: false,
-        config: nil
+        config: nil,
+        require_db: false
       }
     end
 
@@ -74,6 +75,7 @@ module TenantGuard
         o.on("--fail-on LEVEL", "Fail threshold (critical,high,medium,low,info)") { |v| @options[:fail_on] = v }
         o.on("--baseline PATH", "Baseline file to ignore known findings") { |v| @options[:baseline] = v }
         o.on("--exclude PATH", "Exclude path substring (repeatable)") { |v| @options[:exclude] << v }
+        o.on("--require-db", "Fail if database audit cannot run (verify/audit-db)") { @options[:require_db] = true }
         o.on("--verbose", "Verbose output") { @options[:verbose] = true }
         o.on("--no-color", "Disable color output") { @options[:no_color] = true }
         o.on("-h", "--help", "Show help") do
@@ -122,47 +124,61 @@ module TenantGuard
       runner = Runner.new(config: TenantGuard.configuration)
       result = runner.scan(path: path, exclude: @options[:exclude], baseline: @options[:baseline] || TenantGuard.configuration.baseline_path)
 
+      db_status = nil
       if verify
-        db_result = try_db_audit
+        db_result, db_status, db_error = try_db_audit(required: @options[:require_db])
         if db_result
           result = result.merge(db_result)
+        end
+        if db_error
           result = Result.new(
             findings: result.deduplicated_findings,
             scanned_files: result.scanned_files,
-            errors: result.errors,
-            metadata: result.metadata.merge("verify_mode" => true, "db_audit" => "completed")
-          )
-        else
-          result = Result.new(
-            findings: result.deduplicated_findings,
-            scanned_files: result.scanned_files,
-            errors: result.errors,
-            metadata: result.metadata.merge("verify_mode" => true, "db_audit" => "skipped")
+            errors: result.errors + [{ "path" => "database", "error" => db_error, "status" => db_status }],
+            metadata: result.metadata
           )
         end
+        result = Result.new(
+          findings: result.deduplicated_findings,
+          scanned_files: result.scanned_files,
+          errors: result.errors,
+          metadata: result.metadata.merge("verify_mode" => true, "db_audit" => db_status)
+        )
       end
 
       result = filter_by_severity(result)
       emit(result)
 
       if verify && @options[:format] == "text" && !@options[:output]
-        db_state = result.metadata["db_audit"] || "skipped"
-        @stdout.puts "\nVerification mode: static analysis completed; database audit #{db_state}."
+        @stdout.puts "\nVerification mode: static analysis completed; database audit #{db_status}."
       end
+
+      return EXIT_ERROR if verify && @options[:require_db] && db_status != "completed"
 
       result.blocking?(fail_on: TenantGuard.configuration.fail_on) ? EXIT_FINDINGS : EXIT_OK
     end
 
-    def try_db_audit
-      return nil unless defined?(ActiveRecord::Base)
+    def try_db_audit(required: false)
+      unless defined?(ActiveRecord::Base)
+        msg = "ActiveRecord not loaded"
+        return [nil, "unsupported", msg] if required
+        @stderr.puts "Database audit skipped: #{msg}" if @options[:verbose]
+        return [nil, "skipped", nil]
+      end
 
       conn = ActiveRecord::Base.connection
-      return nil unless conn
+      unless conn
+        msg = "No ActiveRecord connection available"
+        return [nil, "failed", msg] if required
+        return [nil, "skipped", msg]
+      end
 
-      Database::Auditor.new(TenantGuard.configuration, connection: conn).audit
+      [Database::Auditor.new(TenantGuard.configuration, connection: conn).audit, "completed", nil]
     rescue StandardError => e
-      @stderr.puts "Database audit skipped: #{e.message}" if @options[:verbose]
-      nil
+      msg = e.message
+      return [nil, "failed", msg] if required
+      @stderr.puts "Database audit skipped: #{msg}" if @options[:verbose]
+      [nil, "skipped", msg]
     end
 
     def cmd_baseline

@@ -5,64 +5,33 @@
   "branch": "work/tenantguard-release-readiness",
   "target_repo": "hendra/tenantguard",
   "pull_request": "https://github.com/hendra/tenantguard/pull/2",
-  "milestones": {
-    "M0": "complete",
-    "M1": "complete",
-    "M2": "complete",
-    "M3": "complete",
-    "M4": "complete",
-    "M5": "complete",
-    "M6": "complete",
-    "M7": "complete",
-    "M8": "complete",
-    "M9": "complete",
-    "M10": "complete",
-    "M11": "complete",
-    "M12": "complete",
-    "M13": "complete"
-  },
+  "milestones": {"M0":"complete","M1":"complete","M2":"complete","M3":"complete","M4":"complete","M5":"complete","M6":"complete","M7":"complete","M8":"complete","M9":"complete","M10":"complete","M11":"complete","M12":"complete","M13":"complete"},
   "evidence": {
-    "local_make_verify": "PASS on 2026-12-21 after RC fixes (lint, unit, real PG integration, isolation, demo e2e, security scans, benchmarks, gem build, isolated install + clean Rails app smoke, docs build)",
-    "unit_integration": "92 unit examples, 0 failures; real PG integration 4 examples, 0 failures (disposable postgres:16-alpine, non-superuser RLS/cross-tenant proof, TENANTGUARD_REQUIRE_PG=1)",
-    "demo_e2e": "6 examples, 0 failures (examples/rails-saas secure demo + local-only vulnerable fixtures scan)",
-    "targeted_regression": "38 examples, 0 failures for context/middleware/integrations/CLI after fixes; 42 examples, 0 failures for static analyzer after symlink hardening",
-    "gem_build": "tenantguard-0.1.0.rc1.gem built (44KB, 69 files); no duplicate homepage/source metadata warning; no vendored/log/tmp/sqlite junk",
-    "gem_name_availability": "rubygems.org API returned 404 for tenantguard (name appears available at check time)",
-    "docs_build": "Astro Starlight build passed (apps/docs)",
-    "security_tools_local": "bundle-audit PASS, brakeman PASS on demo, built-in secret pattern check PASS; gitleaks not installed locally; trivy not installed locally",
-    "github_ci_latest_verified_commit": "77c39933470203ed3366d737fbd3effb99771f74 success (push run 50659244097, PR run 50659239187); previous 0842dba26813591a3ac68a30732c3e9f8d8dce63",
-    "github_branch_protection": "main protected with required checks: test (3.3), test (3.4), docs, security; strict=true; force-push/delete disabled"
+    "local_make_verify": "PASS on 2026-12-21 after security/release follow-up (lint, unit, real PG integration, isolation, demo e2e, security incl gitleaks+trivy, benchmarks, gem build, isolated install + clean Rails smoke, docs build)",
+    "gitleaks": "PASS (docker ghcr.io/gitleaks/gitleaks:v8.24.2 git history scan, 9 commits, no leaks; CI step added)",
+    "trivy": "PASS (docker aquasec/trivy:0.61.1 fs vuln,secret,misconfig HIGH/CRITICAL exit-code 1; docs Astro/Sharp vulns remediated; post-remediation 0 findings; CI step added)",
+    "ruby_compatibility": "Ruby 3.2.11 unit suite PASS (docker ruby:3.2, 94 examples); CI matrix set to 3.2/3.3/3.4; gemspec requires >=3.2.0",
+    "rails_compatibility": "Rails 8.1.x demo e2e and clean rails-new smoke PASS in verify; Rails/AR 7.1+ API target documented; other Rails versions not fully matrix-verified",
+    "cli_require_db": "verify --require-db fails when DB audit cannot run (exit 2, metadata db_audit=unsupported) and JSON reports status; implemented and manually verified",
+    "json_sarif_baseline": "JSON schema 1.0.0 with metadata; SARIF 2.1.0; 18 vulnerable-fixture findings with 18 unique fingerprints; baseline filters to 0",
+    "benchmarks": "small 20 files 10426/s, medium 100 files 11302/s, large 500 files 10014/s; RSS delta up to 1576KB; report generation text/json/html/sarif 0.0045-0.0068s for 100 files; runtime overhead 46595 checks/s (5000 iterations); concurrent 4 threads x100 files 0.0399s; env ruby 4.0.8 x86_64-linux",
+    "gem_packaging": "tenantguard-0.1.0.rc1.gem 44KB, 69 files, no vendored junk; SHA256 recorded; SBOM CycloneDX 1.5 generated",
+    "docs_build": "Astro Starlight build PASS after dependency remediation"
   },
   "resolved_exceptions": [
-    "Gemspec packaged examples vendor/log/tmp/sqlite junk (37MB gem) fixed; package now contains 69 intended files.",
-    "Duplicate gem metadata URI warning fixed (source_code_uri now points to repository tree).",
-    "Tenant context fiber object-id reuse risk fixed by using Fiber object keys in thread-local storage.",
-    "Sidekiq server middleware now restores tenant context from job tenant_id payload and clears after execution.",
-    "ActiveJob perform_later_with_tenant stub replaced with tenant_id injection helper.",
-    "CLI verify command now performs static scan plus read-only DB audit when ActiveRecord is connected (not static-only placeholder).",
-    "Static scanner skips symlinks and enforces scan-root boundary."
+    "Gitleaks/trivy scans executed for real and added to verify.sh + CI security workflow.",
+    "Docs dependency HIGH/CRITICAL vulnerabilities (Astro/Sharp) remediated and re-scanned clean.",
+    "Ruby 3.2 compatibility verified by container run; CI matrix expanded to 3.2/3.3/3.4.",
+    "verify --require-db explicit mode added; DB audit status distinguished (completed/skipped/failed/unsupported).",
+    "JSON report includes metadata/check status; JSON/SARIF/baseline fingerprint stability verified.",
+    "Benchmark extended with small/medium/large, RSS, report generation, runtime overhead, concurrency, environment details.",
+    "Release validation workflow added (dry-run safe; publish gated behind explicit maintainer authorization)."
   ],
   "residual_risks": [
-    {
-      "risk": "Static analysis is heuristic (potential findings) and cannot prove authorization correctness or absence of vulnerabilities.",
-      "mitigation": "Findings labeled potential; runtime/DB checks provide verified evidence where applicable; docs/threat model state limits.",
-      "review_by": "2027-01-21"
-    },
-    {
-      "risk": "Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.",
-      "mitigation": "Opt-in report/strict modes; literal mismatch and missing-context cases covered by tests; documented limits.",
-      "review_by": "2027-01-21"
-    },
-    {
-      "risk": "Sidekiq/ActiveJob/ActsAsTenant/Pundit/CanCanCan/ActiveStorage coverage is adapter/pattern-level, not full third-party gem matrix CI.",
-      "mitigation": "Pattern tests + real AR/ActiveJob/cache/PG/Rails demo; expand matrix before stable release.",
-      "review_by": "2027-01-21"
-    },
-    {
-      "risk": "Gitleaks and Trivy are not installed in this local environment; CI security job runs bundle-audit/brakeman and built-in secret scan but no Trivy/gitleaks step.",
-      "mitigation": "Bundle-audit/brakeman/built-in secret scan pass locally and in CI; add gitleaks/trivy in CI before stable release.",
-      "review_by": "2027-01-21"
-    }
+    {"risk":"Static analysis is heuristic and cannot prove authorization correctness or absence of vulnerabilities.","mitigation":"Potential findings labeled; runtime/DB checks and docs state limits.","review_by":"2027-01-21"},
+    {"risk":"Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.","mitigation":"Opt-in modes; tested literal/bind mismatch and missing-context cases; limits documented.","review_by":"2027-01-21"},
+    {"risk":"Framework integrations (Sidekiq/ActiveJob/ActsAsTenant/Pundit/CanCanCan/ActiveStorage) are adapter/pattern-level, not full third-party gem matrix CI with real gem versions.","mitigation":"Integration-pattern tests and demo/AR/PG verification exist; do not claim full third-party verification; expand before stable.","review_by":"2027-01-21"},
+    {"risk":"Rails compatibility is verified on Rails 8.1.x demo/smoke; full Rails 7.1-8.x matrix not executed.","mitigation":"Gemspec/dev deps target AR 7.1+ APIs; document verified versions only.","review_by":"2027-01-21"}
   ],
   "blocking_issues": []
 }

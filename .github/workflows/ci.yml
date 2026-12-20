@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ["3.3", "3.4"]
+        ruby: ["3.2", "3.3", "3.4"]
     services:
       postgres:
         image: postgres:16-alpine
@@ -90,11 +90,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - name: Install security tools
+      - name: Install Ruby security tools
         run: gem install bundler-audit brakeman
-      - name: Security scans
+      - name: Gitleaks (repository + history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo --redact --exit-code 1
+      - name: Trivy filesystem scan (vuln,secret,misconfig)
+        run: docker run --rm -v "$PWD:/repo" aquasec/trivy:0.61.1 fs /repo --scanners vuln,secret,misconfig --skip-dirs vendor,node_modules,apps/docs/node_modules,examples/rails-saas/vendor,apps/docs/dist,.git --severity HIGH,CRITICAL --exit-code 1 --no-progress
+      - name: Security scans (bundler-audit, brakeman, built-in checks)
         run: bash scripts/verify.sh security

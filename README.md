@@ -67,7 +67,7 @@ tenantguard version
 tenantguard init [--path PATH]
 tenantguard doctor [--config PATH]
 tenantguard audit [--path PATH] [--format text|json|html|sarif] [--output FILE] [--fail-on LEVEL] [--baseline FILE] [--exclude SUBSTR]
-tenantguard verify [--path PATH] [same options as audit]  # static scan + DB audit when ActiveRecord is connected
+tenantguard verify [--path PATH] [same options as audit] [--require-db]  # static scan + DB audit when ActiveRecord is connected
 tenantguard audit-db [--format text|json|html|sarif] [--output FILE]
 tenantguard rules
 tenantguard baseline --path PATH --output .tenantguard-baseline.json
@@ -82,7 +82,7 @@ Exit codes:
 
 Notes:
 - `audit` / `scan` performs static analysis (Prism AST). It does not load or execute analyzed application code.
-- `verify` runs static analysis and also runs the read-only DB auditor when ActiveRecord is connected.
+- `verify` runs static analysis and also runs the read-only DB auditor when ActiveRecord is connected. Use `--require-db` to fail when DB audit cannot execute.
 - `audit-db` requires an ActiveRecord connection in a trusted Rails/bundler context.
 
 ## Configuration
@@ -177,8 +177,8 @@ make verify
 
 ## Supported versions
 
-- Ruby: 3.3 and 3.4 verified in CI (gemspec requires Ruby >= 3.2.0).
-- Rails/ActiveRecord: Rails 7.1+ APIs targeted; CI/demo verification uses Rails 8.x with real PostgreSQL and SQLite demo flows.
+- Ruby: 3.2, 3.3, and 3.4 verified (CI matrix; Ruby 3.2.11 unit suite also verified in container). Gemspec requires Ruby >= 3.2.0.
+- Rails/ActiveRecord: Rails 7.1+ APIs targeted; CI/demo verification uses Rails 8.1.x with real PostgreSQL and SQLite demo flows. Other Rails versions are not claimed as fully verified.
 - PostgreSQL: real PostgreSQL integration verified (disposable postgres:16-alpine, non-superuser RLS/cross-tenant proof).
 - Framework adapters: Rails/ActiveRecord runtime hooks, Rack middleware, ActiveJob/Sidekiq middleware patterns, and cache-key helper are provided as integration primitives (not a full third-party gem matrix CI).
 

@@ -44,7 +44,7 @@ bundle exec tenantguard audit --path app --format html --output tenantguard.html
 ## Verify (static + DB when available)
 
 ```bash
-bundle exec tenantguard verify --path app --format text
+bundle exec tenantguard verify --path app --format text --require-db
 ```
 
 `verify` runs static analysis and also runs the read-only PostgreSQL/ActiveRecord DB auditor when an ActiveRecord connection is available.

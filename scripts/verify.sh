@@ -105,19 +105,35 @@ run_security() {
     failed=1
   fi
 
-  # brakeman on demo Rails app (if available)
+  # brakeman on demo Rails app
   if command -v brakeman >/dev/null 2>&1; then
     log "Brakeman (demo Rails app)"
     brakeman -q -p examples/rails-saas --no-pager --force || failed=1
   else
-    echo "WARNING: brakeman not installed; skipping brakeman scan" >&2
+    echo "ERROR: brakeman not installed. Install with: gem install brakeman" >&2
+    failed=1
   fi
 
-  # gitleaks (secret scan) - local tool
+  # gitleaks (git history + working tree secrets)
+  log "Gitleaks (repository + git history)"
   if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks detect --source . --no-git --redact --config .gitleaks.toml || gitleaks detect --source . --no-git --redact
+    gitleaks git "$ROOT" --redact --exit-code 1 || failed=1
+  elif command -v docker >/dev/null 2>&1; then
+    docker run --rm -v "$ROOT:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo --redact --exit-code 1 || failed=1
   else
-    echo "NOTE: gitleaks not installed; built-in secret pattern check will still run" >&2
+    echo "ERROR: gitleaks not installed and docker unavailable" >&2
+    failed=1
+  fi
+
+  # Trivy filesystem scans (vuln,secret,misconfig)
+  log "Trivy filesystem scan (vuln,secret,misconfig)"
+  if command -v trivy >/dev/null 2>&1; then
+    trivy fs "$ROOT" --scanners vuln,secret,misconfig --skip-dirs vendor,node_modules,apps/docs/node_modules,examples/rails-saas/vendor,apps/docs/dist,.git --severity HIGH,CRITICAL --exit-code 1 --no-progress || failed=1
+  elif command -v docker >/dev/null 2>&1; then
+    docker run --rm -v "$ROOT:/repo" aquasec/trivy:0.61.1 fs /repo --scanners vuln,secret,misconfig --skip-dirs vendor,node_modules,apps/docs/node_modules,examples/rails-saas/vendor,apps/docs/dist,.git --severity HIGH,CRITICAL --exit-code 1 --no-progress || failed=1
+  else
+    echo "ERROR: trivy not installed and docker unavailable" >&2
+    failed=1
   fi
 
   # Basic static secret pattern check (built-in, no external dependency)
