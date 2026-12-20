@@ -42,6 +42,37 @@ RSpec.describe "Framework integrations" do
       expect(TenantGuard.current_tenant).to be_nil
     end
 
+    it "injects tenant_id when enqueuing with perform_later_with_tenant" do
+      job_class = Class.new do
+        attr_reader :arguments
+        def self.around_perform(&block)
+          @around = block
+        end
+        def self.around
+          @around
+        end
+        include TenantGuard::Integrations::ActiveJob
+
+        def initialize(arguments)
+          @arguments = arguments
+        end
+
+        def self.perform_later(*args)
+          @last_args = args
+          :enqueued
+        end
+
+        def self.last_args
+          @last_args
+        end
+      end
+
+      result = job_class.perform_later_with_tenant(42, { name: "x" })
+      expect(result).to eq(:enqueued)
+      expect(job_class.last_args.first[:tenant_id]).to eq(42)
+      expect(job_class.last_args.first[:name]).to eq("x")
+    end
+
     it "clears context when no tenant arg present" do
       job_class = Class.new do
         attr_reader :arguments
@@ -67,12 +98,21 @@ RSpec.describe "Framework integrations" do
   end
 
   describe "Sidekiq middleware" do
-    it "clears context around job execution" do
+    it "clears context around job execution when no tenant payload is present" do
       TenantGuard::Context.set!(55)
       mw = TenantGuard::Integrations::SidekiqMiddleware::Server.new
       seen = nil
       mw.call(double, {}, "default") { seen = TenantGuard.current_tenant }
       expect(seen).to be_nil
+      expect(TenantGuard.current_tenant).to be_nil
+    end
+
+    it "restores tenant context from job payload and clears after" do
+      TenantGuard::Context.set!(55)
+      mw = TenantGuard::Integrations::SidekiqMiddleware::Server.new
+      seen = nil
+      mw.call(double, { "tenant_id" => 88 }, "default") { seen = TenantGuard.current_tenant_id }
+      expect(seen).to eq(88)
       expect(TenantGuard.current_tenant).to be_nil
     end
 

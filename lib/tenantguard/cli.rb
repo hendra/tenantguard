@@ -121,15 +121,48 @@ module TenantGuard
 
       runner = Runner.new(config: TenantGuard.configuration)
       result = runner.scan(path: path, exclude: @options[:exclude], baseline: @options[:baseline] || TenantGuard.configuration.baseline_path)
+
+      if verify
+        db_result = try_db_audit
+        if db_result
+          result = result.merge(db_result)
+          result = Result.new(
+            findings: result.deduplicated_findings,
+            scanned_files: result.scanned_files,
+            errors: result.errors,
+            metadata: result.metadata.merge("verify_mode" => true, "db_audit" => "completed")
+          )
+        else
+          result = Result.new(
+            findings: result.deduplicated_findings,
+            scanned_files: result.scanned_files,
+            errors: result.errors,
+            metadata: result.metadata.merge("verify_mode" => true, "db_audit" => "skipped")
+          )
+        end
+      end
+
       result = filter_by_severity(result)
       emit(result)
 
-      if verify
-        # verify command also runs runtime/db checks when available; for static-only projects report clearly.
-        @stdout.puts "\nVerification mode: static analysis completed." if @options[:format] == "text" && !@options[:output]
+      if verify && @options[:format] == "text" && !@options[:output]
+        db_state = result.metadata["db_audit"] || "skipped"
+        @stdout.puts "\nVerification mode: static analysis completed; database audit #{db_state}."
       end
 
       result.blocking?(fail_on: TenantGuard.configuration.fail_on) ? EXIT_FINDINGS : EXIT_OK
+    end
+
+    def try_db_audit
+      return nil unless defined?(ActiveRecord::Base)
+
+      conn = ActiveRecord::Base.connection
+      return nil unless conn
+
+      Database::Auditor.new(TenantGuard.configuration, connection: conn).audit
+    rescue StandardError => e
+      @stderr.puts "Database audit skipped: #{e.message}" if @options[:verbose]
+      nil
     end
 
     def cmd_baseline

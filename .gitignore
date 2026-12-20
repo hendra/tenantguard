@@ -28,3 +28,6 @@ Gemfile.lock
 /apps/docs/node_modules/
 /apps/docs/dist/
 /apps/docs/.astro/
+
+/dist/
+/SHA256SUMS

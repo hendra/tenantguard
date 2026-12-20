@@ -15,11 +15,14 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.2.0"
 
   spec.metadata["homepage_uri"] = spec.homepage
-  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = "#{spec.homepage}/tree/main"
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["documentation_uri"] = "#{spec.homepage}/tree/main/docs"
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["rubygems_mfa_required"] = "true"
+
+  excluded_path_patterns = %r{\A(?:examples/[^/]+/(?:vendor|log|tmp|storage|node_modules)/|apps/docs/node_modules/|apps/docs/dist/)}
+  excluded_file_patterns = /\.(?:gem|sqlite3|sqlite3-journal|log)\z/
 
   spec.files = Dir.chdir(__dir__) do
     Dir[
@@ -33,7 +36,11 @@ Gem::Specification.new do |spec|
       "CODE_OF_CONDUCT.md",
       "docs/**/*",
       "examples/**/*"
-    ].select { |f| File.file?(f) }
+    ].select do |f|
+      File.file?(f) &&
+        !f.match?(excluded_path_patterns) &&
+        !f.match?(excluded_file_patterns)
+    end
   end
   spec.bindir = "exe"
   spec.executables = ["tenantguard"]

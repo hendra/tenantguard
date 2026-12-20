@@ -5,43 +5,56 @@
 - Date: 2026-12-21
 - Branch: work/tenantguard-release-readiness
 - PR: https://github.com/hendra/tenantguard/pull/2
-- Target repo: hendra/tenantguard
+- Latest locally verified commit before this follow-up: 0842dba26813591a3ac68a30732c3e9f8d8dce63
 
 ## Summary
-TenantGuard v0.1.0-rc.1 foundation and release-readiness gates are implemented and verified locally. The release is suitable for an experimental RC only with maintainer acceptance of documented residual risks.
+The RC was independently re-audited. Actionable packaging/integration/CLI/hardening issues were fixed and full local verification passed. Remaining exceptions are inherent scope/coverage limits and missing local/CI gitleaks+trivy tooling. No publish/merge/tag actions performed.
 
-This follow-up session re-verified the codebase (not relying on prior report) and expanded requested Prism analyzer safe/unsafe fixture coverage (find/where/find_by, bulk writes, raw SQL, nested associations, exports, jobs), CLI format/baseline/exclusion/fail-on/exit-code tests, and runtime ActiveRecord notification/context cleanup/concurrent+fiber isolation coverage. Full local `make verify` passed.
+## Resolved exceptions (this follow-up)
+- Gem packaging bloat/junk: gem now 44KB, 69 files; excludes example vendor/log/tmp/storage/sqlite artifacts.
+- Duplicate metadata URI warning: `source_code_uri` set to repository tree URL.
+- Context isolation hardening: replaced fiber object-id keying with Fiber-object keys in thread-local storage (avoids id reuse risk; thread/fiber isolation tests pass).
+- Sidekiq integration gap: server middleware restores tenant from job `tenant_id` and clears after execution.
+- ActiveJob placeholder: `perform_later_with_tenant` injects tenant_id into args.
+- `verify` placeholder behavior: now runs static scan + read-only DB audit when ActiveRecord is connected.
+- Static scan boundary hardening: skips symlinks and enforces scan root.
 
-## Verified gates
-- Lint/syntax: PASS (local `make verify`)
-- Unit tests: PASS (92 examples, 0 failures)
-- Real PostgreSQL integration (disposable container, non-superuser RLS/cross-tenant proof): PASS (4 examples, 0 failures; verify gate sets TENANTGUARD_REQUIRE_PG=1)
-- Isolation tests (thread/fiber/context/middleware/runtime): PASS
-- Demo e2e (secure Rails SaaS + local-only vulnerable fixtures scan): PASS (6 examples, 0 failures)
-- Security scans (bundle-audit, brakeman on demo, built-in secret pattern check): PASS
-- Benchmark: PASS
-- Gem build: PASS (`tenantguard-0.1.0.rc1.gem`)
-- Isolated gem install + clean Rails app smoke: PASS
-- Docs build (Astro Starlight): PASS
+## Verification (actual)
+- `make verify`: PASS (2026-12-21) after fixes.
+- Lint/syntax: PASS.
+- Unit: 92 examples, 0 failures.
+- Real PostgreSQL integration: 4 examples, 0 failures (disposable postgres:16-alpine, non-superuser RLS/cross-tenant proof).
+- Isolation: PASS (context thread/fiber/middleware/runtime).
+- Demo e2e: 6 examples, 0 failures (secure demo + vulnerable fixtures scan).
+- Targeted regressions: 38 examples, 0 failures; static analyzer 42 examples, 0 failures.
+- Gem build/install: PASS; isolated gem install + clean Rails smoke PASS during verify.
+- Gem package inspection: 69 files, no vendor/log/tmp/sqlite/node_modules junk.
+- Docs build: PASS (Astro Starlight).
 
-## GitHub evidence
-- Latest verified commit: `8401efc406a3227661558853a486588211f8d04f`
-- CI push run: https://github.com/hendra/tenantguard/actions/runs/50656004018 (success)
-- CI PR run: https://github.com/hendra/tenantguard/actions/runs/50656008311 (success)
-- Previous verified commit: `e2fae34ca2f34c739fcc31f91e30c1d313c86796` (push 50654453340, PR 50654458692 success)
-- Branch protection on `main`: required checks `test (3.3)`, `test (3.4)`, `docs`, `security` (strict), force-push/delete disabled.
+## Security audit
+- Bundle Audit: PASS (local verify; Gemfile.lock present).
+- Brakeman (demo Rails app): PASS.
+- Built-in secret pattern scan: PASS.
+- Gitleaks: not installed locally; no CI gitleaks step.
+- Trivy: not installed locally; no CI trivy step.
+- Code checks: static analyzer uses Prism + file reads only (no load/eval of analyzed app code); DB auditor read-only SQL with quoted identifiers; HTML reporter escapes output; base reporter redacts common secret patterns; runtime mode defaults to disabled.
 
-## Residual risks (maintainer acceptance required)
-1. Static analysis is heuristic (potential findings) and cannot prove authorization correctness.
-   - Mitigation: potential/verified classification, threat model/docs, runtime/DB verified checks.
-   - Review by: 2027-01-21
+## Compatibility
+- Ruby: 3.3 and 3.4 verified by CI matrix; gemspec requires >= 3.2.0.
+- Rails: Rails 8.x demo/clean-app smoke verified; APIs target Rails/ActiveRecord 7.1+ patterns.
+- PostgreSQL: real PG 16 integration verified.
+
+## Remaining exceptions (accepted risk / follow-up)
+1. Static analysis is heuristic (potential findings), cannot prove authorization correctness or absence of vulnerabilities.
 2. Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.
-   - Mitigation: opt-in modes, tested missing-context/literal mismatch paths, documented limits.
-   - Review by: 2027-01-21
-3. Sidekiq/ActsAsTenant/Pundit/CanCanCan/ActiveStorage coverage is adapter/pattern-level, not full third-party gem matrix CI.
-   - Mitigation: adapters/pattern tests + real AR/ActiveJob/cache/PG/Rails demo; expand matrix before stable release.
-   - Review by: 2027-01-21
+3. Framework integrations are adapter/pattern-level, not full third-party gem matrix CI.
+4. Gitleaks/Trivy not installed locally and not wired into CI.
 
-## Non-actions (by policy)
+## Release artifacts (local)
+- Gem: `tenantguard-0.1.0.rc1.gem` (44KB)
+- SHA256: recorded in `dist/SHA256SUMS`
+- SBOM: `dist/sbom.cdx.json` (CycloneDX 1.5, no runtime deps)
+
+## Non-actions
 - No PR merge, no tag, no GitHub release, no RubyGems publish.
-- No force-push, no unrelated-project changes.
+- No force-push, no security ruleset bypass, no destructive prod actions.

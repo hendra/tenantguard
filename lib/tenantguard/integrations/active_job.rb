@@ -25,13 +25,19 @@ module TenantGuard
 
       module ClassMethods
         def perform_later_with_tenant(tenant, *args, **kwargs)
-          job = if kwargs.empty?
-                  perform_later(*args)
-                else
-                  perform_later(*args, **kwargs)
-                end
-          # no-op: job is already enqueued; tenant should be passed explicitly as arg.
-          job
+          tenant_id = tenant.is_a?(Hash) ? (tenant[:id] || tenant["id"]) : (tenant.respond_to?(:id) ? tenant.id : tenant)
+          args = args.dup
+          if args.first.is_a?(Hash) && !args.first.key?(:tenant_id) && !args.first.key?("tenant_id")
+            args[0] = args.first.merge(tenant_id: tenant_id)
+          elsif !args.first.is_a?(Hash)
+            args.unshift({ tenant_id: tenant_id })
+          end
+
+          if kwargs.empty?
+            perform_later(*args)
+          else
+            perform_later(*args, **kwargs)
+          end
         end
       end
 

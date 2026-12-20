@@ -51,17 +51,30 @@ module TenantGuard
       def ruby_files(path, exclude:)
         p = Pathname.new(path)
         if p.file?
+          return [] if p.symlink?
           return [p.to_s] if p.to_s.end_with?(".rb")
           return []
         end
 
+        root = p.expand_path
         files = Dir.glob(p.join("**", "*.rb").to_s)
         excludes = Array(exclude) + Array(config.excluded_paths)
         files.select do |f|
+          fp = Pathname.new(f)
           rel = f.to_s
           next false unless rel.end_with?(".rb")
+          next false if fp.symlink?
+          next false unless inside_root?(fp, root)
           !excludes.any? { |ex| rel.include?(ex.to_s) }
         end.sort
+      end
+
+      def inside_root?(path, root)
+        expanded = path.expand_path.to_s
+        root_s = root.to_s
+        expanded == root_s || expanded.start_with?(root_s + File::SEPARATOR)
+      rescue StandardError
+        false
       end
 
       class Visitor < Prism::Visitor

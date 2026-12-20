@@ -38,7 +38,7 @@ module TenantGuard
       end
 
       def clear!
-        fiber_stacks.delete(Fiber.current.object_id)
+        fiber_stacks.delete(Fiber.current)
         nil
       end
 
@@ -52,7 +52,7 @@ module TenantGuard
       end
 
       def stack
-        fiber_stacks[Fiber.current.object_id] ||= []
+        fiber_stacks[Fiber.current] ||= []
       end
 
       private
@@ -62,9 +62,8 @@ module TenantGuard
       end
 
       def cleanup_if_empty!
-        fid = Fiber.current.object_id
-        s = fiber_stacks[fid]
-        fiber_stacks.delete(fid) if s && s.empty?
+        s = fiber_stacks[Fiber.current]
+        fiber_stacks.delete(Fiber.current) if s && s.empty?
       end
 
       def normalize_tenant(tenant)

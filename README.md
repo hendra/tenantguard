@@ -67,8 +67,8 @@ tenantguard version
 tenantguard init [--path PATH]
 tenantguard doctor [--config PATH]
 tenantguard audit [--path PATH] [--format text|json|html|sarif] [--output FILE] [--fail-on LEVEL] [--baseline FILE] [--exclude SUBSTR]
-tenantguard verify [--path PATH] ...
-tenantguard audit-db [--format ...]
+tenantguard verify [--path PATH] [same options as audit]  # static scan + DB audit when ActiveRecord is connected
+tenantguard audit-db [--format text|json|html|sarif] [--output FILE]
 tenantguard rules
 tenantguard baseline --path PATH --output .tenantguard-baseline.json
 tenantguard report path/to/report.json [--format html|sarif|text|json]
@@ -79,6 +79,11 @@ Exit codes:
 - `0` - successful execution with no blocking findings
 - `1` - findings violate configured security policy
 - `2` - configuration or operational error
+
+Notes:
+- `audit` / `scan` performs static analysis (Prism AST). It does not load or execute analyzed application code.
+- `verify` runs static analysis and also runs the read-only DB auditor when ActiveRecord is connected.
+- `audit-db` requires an ActiveRecord connection in a trusted Rails/bundler context.
 
 ## Configuration
 
@@ -169,6 +174,21 @@ make test
 make build
 make verify
 ```
+
+## Supported versions
+
+- Ruby: 3.3 and 3.4 verified in CI (gemspec requires Ruby >= 3.2.0).
+- Rails/ActiveRecord: Rails 7.1+ APIs targeted; CI/demo verification uses Rails 8.x with real PostgreSQL and SQLite demo flows.
+- PostgreSQL: real PostgreSQL integration verified (disposable postgres:16-alpine, non-superuser RLS/cross-tenant proof).
+- Framework adapters: Rails/ActiveRecord runtime hooks, Rack middleware, ActiveJob/Sidekiq middleware patterns, and cache-key helper are provided as integration primitives (not a full third-party gem matrix CI).
+
+## Known limitations
+
+- Static analysis is heuristic and reports potential findings; it cannot prove authorization correctness or absence of cross-tenant vulnerabilities.
+- Runtime cross-tenant SQL mismatch detection is conservative and bind inspection is best-effort (literal/bind mismatch cases covered by tests; complex ORM SQL may be missed).
+- `verify`/`audit-db` database checks require a trusted Rails/ActiveRecord context and a live DB connection.
+- Database auditor is read-only and provides reviewable findings/remediation; it does not change schemas, RLS, or permissions.
+- Some integrations are adapter/pattern-level; validate in your application before relying on them as enforcement.
 
 ## Security
 

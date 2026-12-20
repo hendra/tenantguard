@@ -1,18 +1,52 @@
 ---
 title: TenantGuard
-description: Multitenancy isolation verification and security auditing for Ruby on Rails.
+description: Verify tenant isolation. Prevent cross-tenant data leaks.
 ---
 
-TenantGuard helps Rails teams verify tenant isolation before cross-tenant data leaks reach production.
+TenantGuard is an open-source multitenancy isolation verification and security auditing toolkit for Ruby on Rails applications.
 
-## What it does
+> Experimental RC (`v0.1.0-rc.1`). TenantGuard is defense-in-depth, not proof of absence of vulnerabilities.
 
-- Static analysis for risky query patterns (Prism-based, no app code execution).
-- Opt-in runtime query verification using ActiveRecord notifications.
-- Read-only PostgreSQL schema/RLS auditing.
-- RSpec/Minitest helpers for isolation tests.
-- Reports in terminal, JSON, HTML, and SARIF.
+## What it includes
 
-## Status
+- Prism-based static analyzer for risky tenant-isolation patterns
+- Opt-in runtime tenant context and SQL mismatch/missing-context checks
+- Read-only PostgreSQL schema/RLS auditor
+- RSpec/Minitest isolation test helpers
+- CLI reports: text, JSON, HTML, SARIF
 
-TenantGuard is experimental (`0.1.0.rc1`). Findings can be potential or verified depending on the check. Static findings must be reviewed by humans.
+## Architecture
+
+```text
+Ruby/Rails app source
+        |
+        v
+  Prism static analyzer -----> findings (potential)
+        |
+        +------------------> JSON / HTML / SARIF / terminal
+
+Trusted Rails runtime (opt-in) + ActiveRecord SQL notifications
+        |
+        v
+  Tenant context + query tracker -----> runtime violations
+
+Trusted ActiveRecord DB connection (read-only)
+        |
+        v
+  PostgreSQL schema/RLS auditor -----> verified DB findings
+```
+
+## Benchmark (local, measured)
+
+Static scan benchmark (`bundle exec ruby benchmark/static_scan_benchmark.rb`):
+
+- 100 Ruby files
+- 200 findings
+- 0.0155s elapsed
+- 6468.59 files/second
+
+Measured on the project development environment during RC verification; results vary by machine and ruleset.
+
+## Example output
+
+![TenantGuard audit output](/images/tenantguard-audit.svg)
