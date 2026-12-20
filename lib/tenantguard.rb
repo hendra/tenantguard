@@ -43,6 +43,7 @@ module TenantGuard
     end
 
     def reset_configuration!
+      unsubscribe_runtime!
       @configuration = Configuration.new
       @model_registry = nil
       Context.clear!
@@ -58,6 +59,25 @@ module TenantGuard
 
     def current_tenant
       Context.current_tenant
+    end
+
+    def current_tenant_id
+      Context.current_tenant_id
+    end
+
+    def runtime_tracker
+      @runtime_tracker ||= Instrumentation::QueryTracker.new(configuration)
+    end
+
+    def subscribe_runtime!
+      @runtime_tracker = Instrumentation::QueryTracker.new(configuration)
+      @runtime_tracker.subscribe!
+      @runtime_tracker
+    end
+
+    def unsubscribe_runtime!
+      @runtime_tracker&.unsubscribe!
+      @runtime_tracker = nil
     end
   end
 end

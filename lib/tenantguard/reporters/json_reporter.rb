@@ -21,6 +21,7 @@ module TenantGuard
           },
           "generated_at" => Time.now.utc.iso8601,
           "summary" => result.summary,
+          "metadata" => result.metadata,
           "findings" => findings.map { |f| redact_finding(f.to_h) },
           "errors" => result.errors.map { |e| e.transform_values { |v| redact(v) } }
         }

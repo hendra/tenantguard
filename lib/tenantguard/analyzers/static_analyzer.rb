@@ -51,17 +51,30 @@ module TenantGuard
       def ruby_files(path, exclude:)
         p = Pathname.new(path)
         if p.file?
+          return [] if p.symlink?
           return [p.to_s] if p.to_s.end_with?(".rb")
           return []
         end
 
+        root = p.expand_path
         files = Dir.glob(p.join("**", "*.rb").to_s)
         excludes = Array(exclude) + Array(config.excluded_paths)
         files.select do |f|
+          fp = Pathname.new(f)
           rel = f.to_s
           next false unless rel.end_with?(".rb")
+          next false if fp.symlink?
+          next false unless inside_root?(fp, root)
           !excludes.any? { |ex| rel.include?(ex.to_s) }
         end.sort
+      end
+
+      def inside_root?(path, root)
+        expanded = path.expand_path.to_s
+        root_s = root.to_s
+        expanded == root_s || expanded.start_with?(root_s + File::SEPARATOR)
+      rescue StandardError
+        false
       end
 
       class Visitor < Prism::Visitor
@@ -101,24 +114,25 @@ module TenantGuard
 
         def check_find(node)
           return unless %w[find find_by find_by!].include?(node.name.to_s)
-          return unless protected_receiver?(node)
+          return unless protected_receiver?(node) || protected_receiver_chain?(node)
+          return if scoped_by_tenant_arg?(node)
 
           # Flag Model.find(params[:id]) and also plain Model.find(id) as potential unscoped.
           add(node, "TG001",
               evidence: node_source(node),
-              message: "Protected model `#{receiver_name(node)}` is looked up directly. Ensure the lookup is scoped to the current tenant.",
+              message: "Protected model `#{receiver_name(node) || 'unknown'}` is looked up directly. Ensure the lookup is scoped to the current tenant.",
               model: receiver_name(node),
               classification: "potential")
         end
 
         def check_query_without_scope(node)
-          return unless %w[where first last take pluck ids exists?].include?(node.name.to_s)
-          return unless protected_receiver?(node)
+          return unless %w[where first last take pluck ids exists? all find_each].include?(node.name.to_s)
+          return unless protected_receiver?(node) || protected_receiver_chain?(node)
           return if scoped_by_tenant_arg?(node)
 
           add(node, "TG002",
               evidence: node_source(node),
-              message: "Query on protected model `#{receiver_name(node)}` does not show an explicit tenant constraint. Verify tenant scoping.",
+              message: "Query on protected model `#{receiver_name(node) || 'unknown'}` does not show an explicit tenant constraint. Verify tenant scoping.",
               model: receiver_name(node),
               classification: "potential")
         end

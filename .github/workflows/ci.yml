@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/tenantguard-release-readiness]
   pull_request:
 
 permissions:
@@ -14,16 +14,93 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ["3.3", "3.4", "4.0"]
+        ruby: ["3.2", "3.3", "3.4"]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tenantguard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d tenantguard_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      TENANTGUARD_PGHOST: 127.0.0.1
+      TENANTGUARD_PGPORT: "5432"
+      TENANTGUARD_PGUSER: postgres
+      TENANTGUARD_PGPASSWORD: postgres
+      TENANTGUARD_PGDATABASE: tenantguard_test
+      TENANTGUARD_REQUIRE_PG: "1"
     steps:
       - uses: actions/checkout@v4
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+
       - name: Lint
-        run: bundle exec ruby -c lib/tenantguard.rb && find lib exe spec -name '*.rb' -type f -exec ruby -c {} +
+        run: bash scripts/verify.sh lint
+
       - name: Unit tests
-        run: bundle exec rspec spec/unit --format documentation
-      - name: Build gem
-        run: gem build tenantguard.gemspec
+        run: bash scripts/verify.sh unit
+
+      - name: Integration tests (real PostgreSQL)
+        run: bundle exec rspec spec/integration --format documentation
+
+      - name: Isolation tests
+        run: bash scripts/verify.sh isolation
+
+      - name: Demo e2e
+        run: bash scripts/verify.sh e2e
+
+      - name: Benchmarks
+        run: bash scripts/verify.sh benchmarks
+
+      - name: Gem build
+        run: bash scripts/verify.sh gem-build
+
+      - name: Install Rails for clean-app smoke
+        run: gem install rails -N --version ">= 8.0"
+
+      - name: Isolated gem install smoke
+        run: bash scripts/verify.sh install-smoke
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/docs/package-lock.json
+      - name: Build docs
+        working-directory: apps/docs
+        run: |
+          npm ci
+          npm run build
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Install Ruby security tools
+        run: gem install bundler-audit brakeman
+      - name: Gitleaks (repository + history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo --redact --exit-code 1
+      - name: Trivy filesystem scan (vuln,secret,misconfig)
+        run: docker run --rm -v "$PWD:/repo" aquasec/trivy:0.61.1 fs /repo --scanners vuln,secret,misconfig --skip-dirs vendor,node_modules,apps/docs/node_modules,examples/rails-saas/vendor,apps/docs/dist,.git --severity HIGH,CRITICAL --exit-code 1 --no-progress
+      - name: Security scans (bundler-audit, brakeman, built-in checks)
+        run: bash scripts/verify.sh security

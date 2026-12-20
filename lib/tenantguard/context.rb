@@ -2,7 +2,7 @@
 
 module TenantGuard
   module Context
-    THREAD_KEY = :tenantguard_tenant_stack
+    THREAD_KEY = :tenantguard_tenant_stacks
 
     class << self
       def current_tenant
@@ -31,11 +31,14 @@ module TenantGuard
       end
 
       def pop
-        stack.pop
+        s = stack
+        value = s.pop
+        cleanup_if_empty!
+        value
       end
 
       def clear!
-        Thread.current[THREAD_KEY] = []
+        fiber_stacks.delete(Fiber.current)
         nil
       end
 
@@ -49,10 +52,19 @@ module TenantGuard
       end
 
       def stack
-        Thread.current[THREAD_KEY] ||= []
+        fiber_stacks[Fiber.current] ||= []
       end
 
       private
+
+      def fiber_stacks
+        Thread.current[THREAD_KEY] ||= {}
+      end
+
+      def cleanup_if_empty!
+        s = fiber_stacks[Fiber.current]
+        fiber_stacks.delete(Fiber.current) if s && s.empty?
+      end
 
       def normalize_tenant(tenant)
         return nil if tenant.nil?

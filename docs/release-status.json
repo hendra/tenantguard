@@ -1,20 +1,37 @@
 {
   "version": "0.1.0-rc.1",
-  "verdict": "NO-GO",
-  "milestones": {
-    "M0": "pending",
-    "M1": "pending",
-    "M2": "pending",
-    "M3": "pending",
-    "M4": "pending",
-    "M5": "pending",
-    "M6": "pending",
-    "M7": "pending",
-    "M8": "pending",
-    "M9": "pending",
-    "M10": "pending",
-    "M11": "pending",
-    "M12": "pending",
-    "M13": "pending"
-  }
+  "verdict": "GO_WITH_EXCEPTIONS",
+  "updated_at": "2026-12-21",
+  "branch": "work/tenantguard-release-readiness",
+  "target_repo": "hendra/tenantguard",
+  "pull_request": "https://github.com/hendra/tenantguard/pull/2",
+  "milestones": {"M0":"complete","M1":"complete","M2":"complete","M3":"complete","M4":"complete","M5":"complete","M6":"complete","M7":"complete","M8":"complete","M9":"complete","M10":"complete","M11":"complete","M12":"complete","M13":"complete"},
+  "evidence": {
+    "local_make_verify": "PASS on 2026-12-21 after security/release follow-up (lint, unit, real PG integration, isolation, demo e2e, security incl gitleaks+trivy, benchmarks, gem build, isolated install + clean Rails smoke, docs build)",
+    "gitleaks": "PASS (docker ghcr.io/gitleaks/gitleaks:v8.24.2 git history scan, 9 commits, no leaks; CI step added)",
+    "trivy": "PASS (docker aquasec/trivy:0.61.1 fs vuln,secret,misconfig HIGH/CRITICAL exit-code 1; docs Astro/Sharp vulns remediated; post-remediation 0 findings; CI step added)",
+    "ruby_compatibility": "Ruby 3.2.11 unit suite PASS (docker ruby:3.2, 94 examples); CI matrix set to 3.2/3.3/3.4; gemspec requires >=3.2.0",
+    "rails_compatibility": "Rails 8.1.x demo e2e and clean rails-new smoke PASS in verify; Rails/AR 7.1+ API target documented; other Rails versions not fully matrix-verified",
+    "cli_require_db": "verify --require-db fails when DB audit cannot run (exit 2, metadata db_audit=unsupported) and JSON reports status; implemented and manually verified",
+    "json_sarif_baseline": "JSON schema 1.0.0 with metadata; SARIF 2.1.0; 18 vulnerable-fixture findings with 18 unique fingerprints; baseline filters to 0",
+    "benchmarks": "small 20 files 10426/s, medium 100 files 11302/s, large 500 files 10014/s; RSS delta up to 1576KB; report generation text/json/html/sarif 0.0045-0.0068s for 100 files; runtime overhead 46595 checks/s (5000 iterations); concurrent 4 threads x100 files 0.0399s; env ruby 4.0.8 x86_64-linux",
+    "gem_packaging": "tenantguard-0.1.0.rc1.gem 44KB, 69 files, no vendored junk; SHA256 recorded; SBOM CycloneDX 1.5 generated",
+    "docs_build": "Astro Starlight build PASS after dependency remediation"
+  },
+  "resolved_exceptions": [
+    "Gitleaks/trivy scans executed for real and added to verify.sh + CI security workflow.",
+    "Docs dependency HIGH/CRITICAL vulnerabilities (Astro/Sharp) remediated and re-scanned clean.",
+    "Ruby 3.2 compatibility verified by container run; CI matrix expanded to 3.2/3.3/3.4.",
+    "verify --require-db explicit mode added; DB audit status distinguished (completed/skipped/failed/unsupported).",
+    "JSON report includes metadata/check status; JSON/SARIF/baseline fingerprint stability verified.",
+    "Benchmark extended with small/medium/large, RSS, report generation, runtime overhead, concurrency, environment details.",
+    "Release validation workflow added (dry-run safe; publish gated behind explicit maintainer authorization)."
+  ],
+  "residual_risks": [
+    {"risk":"Static analysis is heuristic and cannot prove authorization correctness or absence of vulnerabilities.","mitigation":"Potential findings labeled; runtime/DB checks and docs state limits.","review_by":"2027-01-21"},
+    {"risk":"Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.","mitigation":"Opt-in modes; tested literal/bind mismatch and missing-context cases; limits documented.","review_by":"2027-01-21"},
+    {"risk":"Framework integrations (Sidekiq/ActiveJob/ActsAsTenant/Pundit/CanCanCan/ActiveStorage) are adapter/pattern-level, not full third-party gem matrix CI with real gem versions.","mitigation":"Integration-pattern tests and demo/AR/PG verification exist; do not claim full third-party verification; expand before stable.","review_by":"2027-01-21"},
+    {"risk":"Rails compatibility is verified on Rails 8.1.x demo/smoke; full Rails 7.1-8.x matrix not executed.","mitigation":"Gemspec/dev deps target AR 7.1+ APIs; document verified versions only.","review_by":"2027-01-21"}
+  ],
+  "blocking_issues": []
 }
