@@ -68,4 +68,30 @@ RSpec.describe TenantGuard::Context do
     described_class.clear!
     expect(described_class.current_tenant).to be_nil
   end
+
+  it "isolates tenant context across concurrent threads" do
+    described_class.clear!
+    barrier = Queue.new
+    results = Queue.new
+
+    threads = 4.times.map do |i|
+      Thread.new(i) do |idx|
+        barrier.pop # wait for release
+        described_class.with_tenant(idx + 1) do
+          sleep 0.01
+          results << [idx, described_class.current_tenant_id]
+        end
+      end
+    end
+
+    4.times { barrier << true }
+    threads.each(&:join)
+
+    seen = []
+    seen << results.pop until results.empty?
+    expect(seen.map { |(_idx, id)| id }.sort).to eq([1, 2, 3, 4])
+    expect(described_class.current_tenant).to be_nil
+  ensure
+    described_class.clear!
+  end
 end

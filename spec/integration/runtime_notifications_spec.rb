@@ -111,4 +111,30 @@ RSpec.describe "Runtime ActiveRecord notifications" do
       c.runtime_mode = :report
     end
   end
+
+  it "wires through TenantGuard.subscribe_runtime! and cleans up on reset" do
+    TenantGuard.configure do |c|
+      c.tenant_model = "RuntimeOrg"
+      c.tenant_column = :organization_id
+      c.protected_models = ["RuntimeProject"]
+      c.runtime_mode = :report
+    end
+    tracker = TenantGuard.subscribe_runtime!
+    expect(tracker).to be_a(TenantGuard::Instrumentation::QueryTracker)
+
+    TenantGuard::Context.clear!
+    RuntimeProject.where(name: "x").to_a
+    expect(tracker.violations.map { |v| v["type"] }).to include("missing_tenant_context")
+
+    TenantGuard.reset_configuration!
+    # After reset, context is cleared and runtime unsubscribed.
+    expect(TenantGuard::Context.current_tenant).to be_nil
+    # Reconfigure for subsequent tests safety.
+    TenantGuard.configure do |c|
+      c.tenant_model = "RuntimeOrg"
+      c.tenant_column = :organization_id
+      c.protected_models = ["RuntimeProject"]
+      c.runtime_mode = :report
+    end
+  end
 end

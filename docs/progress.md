@@ -7,30 +7,25 @@
 - PR: https://github.com/hendra/tenantguard/pull/2
 
 ## Completed in this session
-- Verified existing foundation (19 unit specs passing at start).
-- Expanded static analyzer coverage and fixture/CLI tests (find/find_by/where, bulk writes, raw SQL, nested associations, exports, jobs, tenant assignment from params).
-- Fixed analyzer false-positive path when tenant scope is present.
-- Wired runtime AR `sql.active_record` tracking with tenant context cleanup and thread/fiber isolation.
-- Added RSpec/Minitest isolation helpers and tests.
-- Added real PostgreSQL DB auditor integration (disposable container) with RLS/non-superuser cross-tenant proof.
-- Added framework integration adapters/pattern tests (ActiveJob, Sidekiq middleware, cache namespacing, ActsAsTenant/Pundit/CanCanCan/ActiveStorage patterns).
-- Built secure Rails demo (`examples/rails-saas`) and local-only vulnerable fixtures (`spec/fixtures/vulnerable/`) with e2e tests.
-- Added reproducible benchmark and Astro Starlight docs.
-- Made `make verify` real with failure propagation and full gates.
-- Created public repo `hendra/tenantguard` (reviewed for secrets first), pushed main, pushed work branch, opened PR #2.
-- Fixed CI failures (bundle-audit without lockfile, Brakeman EOL Rails warning in demo) until green.
-- Enabled vulnerability alerts/automated security fixes and set main branch protection requiring CI checks.
+- Re-verified actual code/tests against the plan (did not rely on prior report).
+- Expanded realistic safe/unsafe Prism fixture coverage for find/where/find_by, bulk writes, raw SQL, nested associations, exports, and jobs (inline cases + fixture files under `spec/fixtures/`).
+- Expanded CLI tests for format (text/json/html/sarif), baseline filtering, exclusion, fail-on, exit codes, output file, scan alias, and report command.
+- Confirmed runtime ActiveRecord `sql.active_record` wiring/tests (including TenantGuard.subscribe_runtime! cleanup) and tenant context cleanup/concurrent thread+fiber isolation.
+- Ran targeted specs: 72 examples, 0 failures (analyzer/CLI/context/middleware/runtime).
+- Ran full local gate: `make verify` PASS (lint, unit 92 examples, real PG integration 4 examples, isolation, demo e2e 6 examples, security scans, benchmark, gem build, isolated install + clean Rails smoke, docs build).
 
 ## Verification evidence
-- Local: `make verify` PASS.
-- Local: 84 examples, 0 failures (+4 PG-pending only when PG unavailable); PG spec 4 examples, 0 failures; demo e2e 6 examples, 0 failures.
-- GitHub Actions (latest commit `e2fae34ca2f34c739fcc31f91e30c1d313c86796`): push run success https://github.com/hendra/tenantguard/actions/runs/50654453340, PR run success https://github.com/hendra/tenantguard/actions/runs/50654458692.
+- Local: `BUNDLE_PATH=vendor/bundle make verify` PASS on 2026-12-21.
+- Unit: 92 examples, 0 failures.
+- Integration (real PostgreSQL, disposable container, RLS/non-superuser/cross-tenant proof): 4 examples, 0 failures (via verify gate).
+- Demo e2e (secure Rails SaaS + local-only vulnerable fixtures scan): 6 examples, 0 failures.
+- GitHub Actions (latest recorded green commit before this follow-up): `e2fae34ca2f34c739fcc31f91e30c1d313c86796` success (push 50654453340, PR 50654458692).
 - Branch protection: `main` requires `test (3.3)`, `test (3.4)`, `docs`, `security` (strict).
 
 ## Known gaps / residual risks
 - Static analysis is heuristic/potential (not authorization proof).
-- Runtime mismatch detection is conservative/best-effort for binds.
+- Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.
 - Some framework integrations are adapter/pattern-level, not full third-party gem matrix CI.
 
 ## Next actionable task
-- Maintainer review: accept residual risks for RC or request follow-ups; then merge PR / tag / publish only with explicit authorization.
+- Commit/push this verified test/fixture expansion, confirm PR checks green for the new commit, then maintainer review for residual-risk acceptance (no merge/tag/publish without explicit authorization).

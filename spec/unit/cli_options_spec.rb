@@ -192,4 +192,46 @@ RSpec.describe TenantGuard::CLI do
       end
     end
   end
+
+  it "scan alias works like audit" do
+    Dir.mktmpdir do |dir|
+      write_config(dir)
+      write_unsafe(dir)
+      Dir.chdir(dir) do
+        code, out, _err = run_cli("scan", "--path", "bad.rb", "--no-color")
+        expect(code).to eq(1)
+        expect(out).to include("TG001")
+      end
+    end
+  end
+
+  it "returns exit code 2 for unknown fail-on value" do
+    Dir.mktmpdir do |dir|
+      write_config(dir)
+      write_unsafe(dir)
+      Dir.chdir(dir) do
+        code, _out, err = run_cli("audit", "--path", "bad.rb", "--fail-on", "banana")
+        expect(code).to eq(2)
+        expect(err).to include("Error:")
+      end
+    end
+  end
+
+  it "baseline ignores known findings but new findings still fail" do
+    Dir.mktmpdir do |dir|
+      write_config(dir)
+      write_unsafe(dir, "old.rb")
+      baseline = File.join(dir, "baseline.json")
+      Dir.chdir(dir) do
+        code, _out, _err = run_cli("baseline", "--path", "old.rb", "--output", baseline)
+        expect(code).to eq(0)
+
+        # Add a new unsafe file not in baseline
+        write_unsafe(dir, "new.rb")
+        code2, out2, _err2 = run_cli("audit", "--path", ".", "--baseline", baseline, "--no-color")
+        expect(code2).to eq(1)
+        expect(out2).to include("new.rb")
+      end
+    end
+  end
 end

@@ -48,6 +48,17 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
       expect(rule_ids(src)).to include("TG001")
     end
 
+    it "flags unsafe find_by! without tenant scope" do
+      src = <<~RUBY
+        class ProjectsController
+          def show
+            @project = Project.find_by!(id: params[:id])
+          end
+        end
+      RUBY
+      expect(rule_ids(src)).to include("TG001")
+    end
+
     it "flags unsafe where without tenant" do
       src = <<~RUBY
         class ProjectsController
@@ -104,6 +115,30 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
       RUBY
       expect(rule_ids(src)).to include("TG002")
     end
+
+    it "flags unscoped where then find_by chain" do
+      src = <<~RUBY
+        class ProjectsController
+          def show
+            @project = Project.where(status: "active").find_by(id: params[:id])
+          end
+        end
+      RUBY
+      ids = rule_ids(src)
+      expect(ids).to include("TG001")
+    end
+
+    it "does not flag tenant-scoped where then find_by chain" do
+      src = <<~RUBY
+        class ProjectsController
+          def show
+            @project = Project.where(organization_id: current_tenant.id).find_by(id: params[:id])
+          end
+        end
+      RUBY
+      expect(rule_ids(src)).not_to include("TG001")
+      expect(rule_ids(src)).not_to include("TG002")
+    end
   end
 
   describe "bulk writes" do
@@ -146,6 +181,13 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
       RUBY
       expect(rule_ids(src, path: "app/jobs/maintenance_job.rb")).not_to include("TG004")
     end
+
+    it "does not flag delete_all when tenant scoped" do
+      src = <<~RUBY
+        Project.where(organization_id: current_tenant.id).delete_all
+      RUBY
+      expect(rule_ids(src)).not_to include("TG004")
+    end
   end
 
   describe "raw SQL" do
@@ -165,6 +207,17 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
         class Reports
           def run
             ActiveRecord::Base.connection.execute("SELECT * FROM projects WHERE id = 1")
+          end
+        end
+      RUBY
+      expect(rule_ids(src)).to include("TG005")
+    end
+
+    it "flags exec_query without tenant column" do
+      src = <<~RUBY
+        class Reports
+          def run
+            ActiveRecord::Base.connection.exec_query("SELECT * FROM projects WHERE id = 1")
           end
         end
       RUBY
@@ -194,6 +247,18 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
       RUBY
       ids = rule_ids(src)
       # joins is flagged as TG006 (and where chain may also be flagged as TG002)
+      expect(ids).to include("TG006")
+    end
+
+    it "flags includes/all on protected model without tenant scope" do
+      src = <<~RUBY
+        class ProjectsController
+          def index
+            @projects = Project.includes(:owner).all
+          end
+        end
+      RUBY
+      ids = rule_ids(src)
       expect(ids).to include("TG006")
     end
 
@@ -262,30 +327,86 @@ RSpec.describe TenantGuard::Analyzers::StaticAnalyzer do
           end
         end
       RUBY
-      expect(rule_ids(src, path: "app/jobs/sync_project_job.rb")).not_to include("TG008")
+      ids = rule_ids(src, path: "app/jobs/sync_project_job.rb")
+      expect(ids).not_to include("TG008")
+      expect(ids).not_to include("TG001")
     end
   end
 
-  describe "tenant assignment from params" do
-    it "flags mass-assignment style organization_id from params" do
-      src = <<~RUBY
-        class ProjectsController
-          def create
-            Project.create!(params.permit(:name, :organization_id))
-          end
-        end
-      RUBY
-      # The create call itself may not be flagged as TG007 because TG007 looks for attr assignment;
-      # but we should at least flag the unscoped nature via other rules. This is a known limitation.
-      # We explicitly test the direct assignment case.
-      src2 = <<~RUBY
-        class ProjectsController
-          def create
-            Project.create!(name: params[:name], organization_id: params[:organization_id])
-          end
-        end
-      RUBY
-      expect(rule_ids(src2)).to include("TG007")
+  describe "realistic fixture files" do
+    let(:fixtures_root) { File.expand_path("../fixtures", __dir__) }
+    let(:analyzer) { described_class.new(config) }
+
+    it "flags vulnerable controller fixture (find/where/params tenant assignment)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_controller.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids).to include("TG001")
+      expect(ids).to include("TG002")
+      expect(ids).to include("TG007")
+    end
+
+    it "flags vulnerable job fixture (unscoped find in job)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_job.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids).to include("TG001")
+      expect(ids).to include("TG008")
+    end
+
+    it "flags vulnerable export fixture (unscoped find_each/export)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_export.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids).to include("TG009")
+    end
+
+    it "flags vulnerable bulk fixture (update_all/delete_all/destroy_all)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_bulk.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids.count { |id| id == "TG004" }).to be >= 2
+    end
+
+    it "flags vulnerable raw SQL fixture (find_by_sql/execute)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_raw_sql.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids.count { |id| id == "TG005" }).to be >= 2
+    end
+
+    it "flags vulnerable nested association fixture (joins/includes without tenant)" do
+      result = analyzer.scan_file(File.join(fixtures_root, "vulnerable/vulnerable_nested.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids).to include("TG006")
+    end
+
+    it "does not flag safe controller fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_controller.rb"))
+      blocking = result.findings.select { |f| %w[TG001 TG002 TG003 TG004 TG005 TG007 TG008 TG009].include?(f.rule_id) }
+      expect(blocking).to be_empty
+    end
+
+    it "does not flag safe job fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_job.rb"))
+      expect(result.findings.map(&:rule_id)).not_to include("TG001", "TG008")
+    end
+
+    it "does not flag safe export fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_export.rb"))
+      expect(result.findings.map(&:rule_id)).not_to include("TG009")
+    end
+
+    it "does not flag safe bulk fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_bulk.rb"))
+      expect(result.findings.map(&:rule_id)).not_to include("TG004")
+    end
+
+    it "does not flag safe raw SQL fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_raw_sql.rb"))
+      expect(result.findings.map(&:rule_id)).not_to include("TG005")
+    end
+
+    it "does not flag safe nested association fixture" do
+      result = analyzer.scan_file(File.join(fixtures_root, "safe/safe_nested.rb"))
+      ids = result.findings.map(&:rule_id)
+      expect(ids).not_to include("TG006")
+      expect(ids).not_to include("TG002")
     end
   end
 end

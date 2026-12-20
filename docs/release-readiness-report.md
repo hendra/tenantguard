@@ -8,25 +8,28 @@
 - Target repo: hendra/tenantguard
 
 ## Summary
-TenantGuard v0.1.0-rc.1 foundation and release-readiness gates are implemented and verified locally and in GitHub Actions. The release is suitable for an experimental RC only with maintainer acceptance of documented residual risks.
+TenantGuard v0.1.0-rc.1 foundation and release-readiness gates are implemented and verified locally. The release is suitable for an experimental RC only with maintainer acceptance of documented residual risks.
+
+This follow-up session re-verified the codebase (not relying on prior report) and expanded requested Prism analyzer safe/unsafe fixture coverage (find/where/find_by, bulk writes, raw SQL, nested associations, exports, jobs), CLI format/baseline/exclusion/fail-on/exit-code tests, and runtime ActiveRecord notification/context cleanup/concurrent+fiber isolation coverage. Full local `make verify` passed.
 
 ## Verified gates
-- Lint/syntax: PASS (local `make verify`, CI)
-- Unit tests: PASS (local, CI Ruby 3.3/3.4)
-- Real PostgreSQL integration (disposable container, non-superuser RLS/cross-tenant proof): PASS (local, CI)
-- Isolation tests (thread/fiber/context/middleware/runtime): PASS (local, CI)
-- Demo e2e (secure Rails SaaS + local-only vulnerable fixtures scan): PASS (local, CI)
-- Security scans (bundle-audit, brakeman on demo, built-in secret pattern check): PASS (local, CI)
-- Benchmark: PASS (local, CI)
+- Lint/syntax: PASS (local `make verify`)
+- Unit tests: PASS (92 examples, 0 failures)
+- Real PostgreSQL integration (disposable container, non-superuser RLS/cross-tenant proof): PASS (4 examples, 0 failures; verify gate sets TENANTGUARD_REQUIRE_PG=1)
+- Isolation tests (thread/fiber/context/middleware/runtime): PASS
+- Demo e2e (secure Rails SaaS + local-only vulnerable fixtures scan): PASS (6 examples, 0 failures)
+- Security scans (bundle-audit, brakeman on demo, built-in secret pattern check): PASS
+- Benchmark: PASS
 - Gem build: PASS (`tenantguard-0.1.0.rc1.gem`)
-- Isolated gem install + clean Rails app smoke: PASS (local, CI)
-- Docs build (Astro Starlight): PASS (local, CI)
+- Isolated gem install + clean Rails app smoke: PASS
+- Docs build (Astro Starlight): PASS
 
 ## GitHub evidence
-- Latest commit: `e2fae34ca2f34c739fcc31f91e30c1d313c86796`
-- CI push run: https://github.com/hendra/tenantguard/actions/runs/50654453340 (success)
-- CI PR run: https://github.com/hendra/tenantguard/actions/runs/50654458692 (success)
+- Latest previously verified commit: `e2fae34ca2f34c739fcc31f91e30c1d313c86796`
+- CI push run (previous commit): https://github.com/hendra/tenantguard/actions/runs/50654453340 (success)
+- CI PR run (previous commit): https://github.com/hendra/tenantguard/actions/runs/50654458692 (success)
 - Branch protection on `main`: required checks `test (3.3)`, `test (3.4)`, `docs`, `security` (strict), force-push/delete disabled.
+- Follow-up commit from this session: pending push/CI verification.
 
 ## Residual risks (maintainer acceptance required)
 1. Static analysis is heuristic (potential findings) and cannot prove authorization correctness.
