@@ -90,7 +90,16 @@ run_security() {
 
   # bundler-audit
   if command -v bundle-audit >/dev/null 2>&1; then
-    bundle-audit check --update
+    if [[ ! -f Gemfile.lock ]]; then
+      echo "Gemfile.lock not found; generating temporary lockfile for audit"
+      bundle lock --add-platform x86_64-linux >/dev/null 2>&1 || bundle lock >/dev/null 2>&1 || true
+    fi
+    if [[ -f Gemfile.lock ]]; then
+      bundle-audit check --update
+    else
+      echo "ERROR: Gemfile.lock missing and could not be generated for bundle-audit" >&2
+      failed=1
+    fi
   else
     echo "ERROR: bundle-audit not installed. Install with: gem install bundler-audit" >&2
     failed=1
