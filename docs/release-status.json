@@ -30,7 +30,7 @@
     "gem_name_availability": "rubygems.org API returned 404 for tenantguard (name appears available at check time)",
     "docs_build": "Astro Starlight build passed (apps/docs)",
     "security_tools_local": "bundle-audit PASS, brakeman PASS on demo, built-in secret pattern check PASS; gitleaks not installed locally; trivy not installed locally",
-    "github_ci_latest_verified_commit": "8401efc406a3227661558853a486588211f8d04f success (push 50656004018, PR 50656008311) for prior PR head; new follow-up commit requires push + CI verification",
+    "github_ci_latest_verified_commit": "77c39933470203ed3366d737fbd3effb99771f74 success (push run 50659244097, PR run 50659239187); previous 0842dba26813591a3ac68a30732c3e9f8d8dce63",
     "github_branch_protection": "main protected with required checks: test (3.3), test (3.4), docs, security; strict=true; force-push/delete disabled"
   },
   "resolved_exceptions": [

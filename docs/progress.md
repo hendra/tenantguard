@@ -37,4 +37,10 @@
 - gitleaks/trivy not installed locally; CI has no gitleaks/trivy step (bundle-audit/brakeman/built-in scan do run).
 
 ## Next actionable task
-- Push follow-up commit to PR #2, verify CI green on the new commit, resolve any legitimate merge restrictions, then await maintainer authorization for merge/tag/publish.
+- Await maintainer authorization for merge/tag/publish. No merge, tag, release, or RubyGems publish performed.
+
+## CI / PR status (latest)
+- Commit: 77c39933470203ed3366d737fbd3effb99771f74
+- Push CI: https://github.com/hendra/tenantguard/actions/runs/50659244097 (success)
+- PR CI: https://github.com/hendra/tenantguard/actions/runs/50659239187 (success)
+- PR: https://github.com/hendra/tenantguard/pull/2 (OPEN, MERGEABLE, mergeStateStatus=CLEAN)

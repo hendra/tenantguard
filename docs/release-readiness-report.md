@@ -6,6 +6,8 @@
 - Branch: work/tenantguard-release-readiness
 - PR: https://github.com/hendra/tenantguard/pull/2
 - Latest locally verified commit before this follow-up: 0842dba26813591a3ac68a30732c3e9f8d8dce63
+- Follow-up commit (this audit/fix pass): 77c39933470203ed3366d737fbd3effb99771f74
+- CI (follow-up commit): push https://github.com/hendra/tenantguard/actions/runs/50659244097 (success), PR https://github.com/hendra/tenantguard/actions/runs/50659239187 (success)
 
 ## Summary
 The RC was independently re-audited. Actionable packaging/integration/CLI/hardening issues were fixed and full local verification passed. Remaining exceptions are inherent scope/coverage limits and missing local/CI gitleaks+trivy tooling. No publish/merge/tag actions performed.
