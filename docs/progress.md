@@ -19,7 +19,7 @@
 - Unit: 92 examples, 0 failures.
 - Integration (real PostgreSQL, disposable container, RLS/non-superuser/cross-tenant proof): 4 examples, 0 failures (via verify gate).
 - Demo e2e (secure Rails SaaS + local-only vulnerable fixtures scan): 6 examples, 0 failures.
-- GitHub Actions (latest recorded green commit before this follow-up): `e2fae34ca2f34c739fcc31f91e30c1d313c86796` success (push 50654453340, PR 50654458692).
+- GitHub Actions (this session): `8401efc406a3227661558853a486588211f8d04f` success (push 50656004018, PR 50656008311). Previous green: `e2fae34...` (50654453340/50654458692).
 - Branch protection: `main` requires `test (3.3)`, `test (3.4)`, `docs`, `security` (strict).
 
 ## Known gaps / residual risks
@@ -28,4 +28,4 @@
 - Some framework integrations are adapter/pattern-level, not full third-party gem matrix CI.
 
 ## Next actionable task
-- Commit/push this verified test/fixture expansion, confirm PR checks green for the new commit, then maintainer review for residual-risk acceptance (no merge/tag/publish without explicit authorization).
+- Maintainer review: accept residual risks for RC or request follow-ups; then merge PR / tag / publish only with explicit authorization. (No further code changes pending.)

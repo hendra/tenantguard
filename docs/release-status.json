@@ -28,7 +28,7 @@
     "demo_e2e": "6 examples, 0 failures (examples/rails-saas secure demo + local-only vulnerable fixtures scan)",
     "gem_build": "tenantguard-0.1.0.rc1.gem built",
     "docs_build": "Astro Starlight build passed (apps/docs)",
-    "github_ci_latest_verified_commit": "e2fae34ca2f34c739fcc31f91e30c1d313c86796 success (push run 50654453340, PR run 50654458692); follow-up commit pending push/CI",
+    "github_ci_latest_verified_commit": "8401efc406a3227661558853a486588211f8d04f success (push run 50656004018, PR run 50656008311); previous verified e2fae34ca2f34c739fcc31f91e30c1d313c86796",
     "github_branch_protection": "main protected with required checks: test (3.3), test (3.4), docs, security; strict=true; force-push/delete disabled"
   },
   "residual_risks": [

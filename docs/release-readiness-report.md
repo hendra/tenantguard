@@ -25,11 +25,11 @@ This follow-up session re-verified the codebase (not relying on prior report) an
 - Docs build (Astro Starlight): PASS
 
 ## GitHub evidence
-- Latest previously verified commit: `e2fae34ca2f34c739fcc31f91e30c1d313c86796`
-- CI push run (previous commit): https://github.com/hendra/tenantguard/actions/runs/50654453340 (success)
-- CI PR run (previous commit): https://github.com/hendra/tenantguard/actions/runs/50654458692 (success)
+- Latest verified commit: `8401efc406a3227661558853a486588211f8d04f`
+- CI push run: https://github.com/hendra/tenantguard/actions/runs/50656004018 (success)
+- CI PR run: https://github.com/hendra/tenantguard/actions/runs/50656008311 (success)
+- Previous verified commit: `e2fae34ca2f34c739fcc31f91e30c1d313c86796` (push 50654453340, PR 50654458692 success)
 - Branch protection on `main`: required checks `test (3.3)`, `test (3.4)`, `docs`, `security` (strict), force-push/delete disabled.
-- Follow-up commit from this session: pending push/CI verification.
 
 ## Residual risks (maintainer acceptance required)
 1. Static analysis is heuristic (potential findings) and cannot prove authorization correctness.
