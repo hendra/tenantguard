@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.3", "3.4", "4.0"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Lint
+        run: bundle exec ruby -c lib/tenantguard.rb && find lib exe spec -name '*.rb' -type f -exec ruby -c {} +
+      - name: Unit tests
+        run: bundle exec rspec spec/unit --format documentation
+      - name: Build gem
+        run: gem build tenantguard.gemspec

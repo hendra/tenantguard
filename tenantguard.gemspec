@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require_relative "lib/tenantguard/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "tenantguard"
+  spec.version = TenantGuard::VERSION
+  spec.authors = ["Hendra"]
+  spec.email = ["hendra@users.noreply.github.com"]
+
+  spec.summary = "Verify tenant isolation. Prevent cross-tenant data leaks."
+  spec.description = "An open-source multitenancy isolation verification and security auditing toolkit for Ruby on Rails applications."
+  spec.homepage = "https://github.com/hendra/tenantguard"
+  spec.license = "Apache-2.0"
+  spec.required_ruby_version = ">= 3.2.0"
+
+  spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
+  spec.metadata["documentation_uri"] = "#{spec.homepage}/tree/main/docs"
+  spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
+  spec.metadata["rubygems_mfa_required"] = "true"
+
+  spec.files = Dir.chdir(__dir__) do
+    Dir[
+      "lib/**/*",
+      "exe/*",
+      "README.md",
+      "LICENSE",
+      "CHANGELOG.md",
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+      "CODE_OF_CONDUCT.md",
+      "docs/**/*",
+      "examples/**/*"
+    ].select { |f| File.file?(f) }
+  end
+  spec.bindir = "exe"
+  spec.executables = ["tenantguard"]
+  spec.require_paths = ["lib"]
+
+  spec.add_development_dependency "rake", ">= 13.0"
+  spec.add_development_dependency "rspec", ">= 3.12"
+  spec.add_development_dependency "minitest", ">= 5.0"
+end
