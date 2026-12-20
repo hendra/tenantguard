@@ -46,6 +46,8 @@ Gem::Specification.new do |spec|
   spec.executables = ["tenantguard"]
   spec.require_paths = ["lib"]
 
+  spec.add_runtime_dependency "prism", ">= 0.19.0"
+
   spec.add_development_dependency "rake", ">= 13.0"
   spec.add_development_dependency "rspec", ">= 3.12"
   spec.add_development_dependency "minitest", ">= 5.0"

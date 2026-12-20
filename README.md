@@ -1,13 +1,13 @@
 # TenantGuard
 
 [![CI](https://github.com/hendra/tenantguard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hendra/tenantguard/actions/workflows/ci.yml)
-[![Gem Version](https://img.shields.io/badge/gem-v0.1.0.rc1%20(prerelease)-orange)](https://github.com/hendra/tenantguard/releases/tag/v0.1.0-rc.1)
+[![Gem Version](https://img.shields.io/badge/gem-v0.1.0.rc2%20(prerelease)-orange)](https://github.com/hendra/tenantguard/releases/tag/v0.1.0-rc.2)
 
 Verify tenant isolation. Prevent cross-tenant data leaks.
 
 TenantGuard is an open-source multitenancy isolation verification and security auditing toolkit for Ruby on Rails applications. It combines static analysis, opt-in runtime checks, isolation testing helpers, and PostgreSQL schema/RLS auditing to help teams find and prevent cross-tenant data exposure.
 
-> Status: `v0.1.0-rc.1` (experimental prerelease). TenantGuard is a defense-in-depth tool. It does not prove the absence of cross-tenant vulnerabilities.
+> Status: `v0.1.0-rc.2` (experimental prerelease); `v0.1.0-rc.1` remains published. TenantGuard is a defense-in-depth tool. It does not prove the absence of cross-tenant vulnerabilities.
 
 ## Features (v0.1.0 RC scope)
 
@@ -24,7 +24,7 @@ TenantGuard is an open-source multitenancy isolation verification and security a
 After RubyGems publication (prerelease):
 
 ```ruby
-gem "tenantguard", "~> 0.1.0.rc1"
+gem "tenantguard", "~> 0.1.0.rc2"
 ```
 
 ```bash
@@ -35,7 +35,7 @@ bundle exec tenantguard init
 Until RubyGems publication is completed, install from the verified GitHub prerelease artifact:
 
 ```bash
-gem install tenantguard-0.1.0.rc1.gem
+gem install tenantguard-0.1.0.rc2.gem
 ```
 
 ## Quick start

@@ -170,7 +170,8 @@ run_isolated_install() {
   tmpdir="$(mktemp -d /tmp/tenantguard-install.XXXXXX)"
   cp "$gemfile" "$tmpdir/"
   pushd "$tmpdir" >/dev/null
-  gem install --local "./$gemfile" --install-dir ./gems --bindir ./bin
+  # Install from local gem artifact while allowing runtime deps (e.g. prism on Ruby 3.2) to resolve.
+  gem install "./$gemfile" --install-dir ./gems --bindir ./bin
   GEM_PATH="./gems:${GEM_PATH:-}" ./bin/tenantguard version
   GEM_PATH="./gems:${GEM_PATH:-}" ./bin/tenantguard rules | grep -q TG001
 

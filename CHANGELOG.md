@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.2 - 2026-12-21
+
+### Fixed
+- Declared `prism` as a runtime dependency so static analysis works in pristine Ruby 3.2 environments without Bundler-provided development dependencies.
+- Updated release workflow to support RubyGems Trusted Publishing (OIDC) with protected environment and no long-lived credentials.
+
 ## 0.1.0-rc.1 - 2026-12-21
 
 ### Added

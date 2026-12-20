@@ -6,7 +6,7 @@ description: Install and run TenantGuard in a Rails application.
 ## Install
 
 ```bash
-bundle add tenantguard --version "~> 0.1.0.rc1"
+bundle add tenantguard --version "~> 0.1.0.rc2"
 bundle exec tenantguard init
 ```
 
