@@ -1,9 +1,10 @@
 {
   "version": "0.1.0-rc.1",
-  "verdict": "NO-GO",
-  "updated_at": "2026-12-20",
+  "verdict": "GO_WITH_EXCEPTIONS",
+  "updated_at": "2026-12-21",
   "branch": "work/tenantguard-release-readiness",
   "target_repo": "hendra/tenantguard",
+  "pull_request": "https://github.com/hendra/tenantguard/pull/2",
   "milestones": {
     "M0": "complete",
     "M1": "complete",
@@ -17,21 +18,35 @@
     "M9": "complete",
     "M10": "complete",
     "M11": "complete",
-    "M12": "in_progress",
-    "M13": "in_progress"
+    "M12": "complete",
+    "M13": "complete"
   },
   "evidence": {
-    "unit_and_integration_local": "84 examples, 0 failures, 4 pending when PG unavailable; PG specs pass when TENANTGUARD_REQUIRE_PG=1",
-    "demo_e2e_local": "6 examples, 0 failures (examples/rails-saas)",
-    "make_verify_local": "PASS (lint, unit, real PG integration, isolation, demo e2e, security scans, benchmarks, gem build, isolated install + clean Rails app smoke, docs build)",
+    "local_make_verify": "PASS on 2026-12-20/21 (lint, unit, real PG integration, isolation, demo e2e, security scans, benchmarks, gem build, isolated install + clean Rails app smoke, docs build)",
+    "unit_integration": "84 examples, 0 failures, 4 pending when PG unavailable; PG specs pass with TENANTGUARD_REQUIRE_PG=1",
+    "postgres_integration": "4 examples, 0 failures (disposable postgres:16-alpine, non-superuser RLS/cross-tenant proof)",
+    "demo_e2e": "6 examples, 0 failures (examples/rails-saas secure demo + vulnerable fixtures scan)",
     "gem_build": "tenantguard-0.1.0.rc1.gem built",
     "docs_build": "Astro Starlight build passed (apps/docs)",
-    "github_ci": "not yet run on pushed commit"
+    "github_ci_latest_commit": "e2fae34ca2f34c739fcc31f91e30c1d313c86796 success (push run 50654453340, PR run 50654458692)",
+    "github_branch_protection": "main protected with required checks: test (3.3), test (3.4), docs, security; strict=true; force-push/delete disabled"
   },
-  "blocking_issues": [
-    "GitHub Actions CI not yet verified for pushed PR commit",
-    "PR not yet created/updated",
-    "Repository security settings/required checks not fully configured/verified",
-    "Final release verdict pending green CI evidence"
-  ]
+  "residual_risks": [
+    {
+      "risk": "Static analysis is heuristic (potential findings) and cannot prove authorization correctness.",
+      "mitigation": "Findings labeled potential; runtime/DB checks provide verified evidence where applicable; docs/threat model state limits.",
+      "review_by": "2027-01-21"
+    },
+    {
+      "risk": "Runtime cross-tenant SQL mismatch detection is conservative and bind-inspection is best-effort.",
+      "mitigation": "Report/strict modes are opt-in; missing-context and literal mismatch covered by tests; documented limits.",
+      "review_by": "2027-01-21"
+    },
+    {
+      "risk": "Sidekiq/ActsAsTenant/Pundit/CanCanCan/ActiveStorage coverage is adapter/pattern-level, not full third-party gem matrix CI.",
+      "mitigation": "Adapters/pattern tests included; CI runs real AR/ActiveJob/cache/PG/Rails demo; expand matrix before stable release.",
+      "review_by": "2027-01-21"
+    }
+  ],
+  "blocking_issues": []
 }
