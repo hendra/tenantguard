@@ -3,6 +3,10 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      existing_rc2:
+        description: "Validate exact immutable RC2 GitHub release asset (required for first publication from main)"
+        type: boolean
+        default: false
       publish_rubygems:
         description: "Publish verified gem to RubyGems (requires Trusted Publisher configured on RubyGems + protected environment authorization)"
         required: true
@@ -24,6 +28,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.existing_rc2 && 'ae612e358c2897bd82dbc99f067f05286d1d2dc3' || github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -36,6 +42,14 @@ jobs:
         run: bash scripts/verify.sh unit
       - name: Gem build
         run: bash scripts/verify.sh gem-build
+      - name: Verify existing RC2 release asset
+        if: inputs.existing_rc2 == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f tenantguard-0.1.0.rc2.gem
+          gh release download v0.1.0-rc.2 --repo hendra/tenantguard --pattern tenantguard-0.1.0.rc2.gem
+          echo "25bc99b99ebd29acd78ed3c8b8eb3005a9be49ad89d3986fd0423a0af71b9af4  tenantguard-0.1.0.rc2.gem" | sha256sum -c -
       - name: Package contents inspection
         run: |
           gem unpack tenantguard-*.gem --target /tmp/tg-unpack
@@ -82,7 +96,7 @@ jobs:
             sbom.cdx.json
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_rubygems == true
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_rubygems == true && ((github.ref == 'refs/heads/main' && inputs.existing_rc2 == true) || (startsWith(github.ref, 'refs/tags/v') && inputs.existing_rc2 != true))
     needs: validate
     runs-on: ubuntu-latest
     environment: rubygems
@@ -93,6 +107,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.existing_rc2 && 'ae612e358c2897bd82dbc99f067f05286d1d2dc3' || github.sha }}
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -115,7 +130,9 @@ jobs:
             ruby -rjson -e 'v=ARGV[0]; vs=JSON.parse(File.read("/tmp/gem.json"))["version"]; abort("Version #{v} already published") if vs.to_s == v.to_s' "$VERSION"
           fi
       - name: Configure RubyGems Trusted Publishing credentials (OIDC)
-        uses: rubygems/configure-rubygems-credentials@v1.0.0
+        uses: rubygems/configure-rubygems-credentials@44354d1a44d128dcb972f40e303d154df1d01577
+        with:
+          owner: "259044"
       - name: Publish verified gem to RubyGems
         run: |
           gem push dist/tenantguard-*.gem
